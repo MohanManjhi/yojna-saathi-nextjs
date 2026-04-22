@@ -37,11 +37,13 @@ export default function SchemesPage() {
   const [pagination, setPagination] = useState({ total: 0 });
   const [openSections, setOpenSections] = useState({ cat: true, level: false, benefit: false });
 
-  useEffect(() => { const t = setTimeout(() => setDq(query), 400); return () => clearTimeout(t); }, [query]);
+  const [page, setPage] = useState(1);
 
-  const load = async () => {
+  useEffect(() => { const t = setTimeout(() => { setDq(query); setPage(1); }, 400); return () => clearTimeout(t); }, [query]);
+
+  const load = async (pageNum = page) => {
     try { setLoading(true); setError(null);
-      const p = new URLSearchParams({ page: '1', limit: '20' });
+      const p = new URLSearchParams({ page: pageNum.toString(), limit: '20' });
       if (dq.trim()) p.set('search', dq.trim());
       if (selCat) { const c = CATS.find(x => x.key === selCat); if (c) p.set('category', c.name); }
       if (selLevel) p.set('level', selLevel);
@@ -49,13 +51,13 @@ export default function SchemesPage() {
       const r = await fetch(`/api/schemes?${p}`); if (!r.ok) throw new Error(`Error ${r.status}`);
       const d = await r.json();
       setSchemes(d.data.map(s => ({ id: s.id, title: s["Scheme Title"] || 'Untitled', ministry: s["Department/State"] || '', desc: s.Details ? (s.Details.length > 160 ? s.Details.substring(0, 160) + '…' : s.Details) : '', level: s.Level || '', benefitType: s["Benefit Type"] || '', tags: parseJson(s.Tags).slice(0, 3) })));
-      setPagination({ total: d.total });
+      setPagination({ total: d.total, totalPages: d.totalPages });
     } catch (e) { setError(e.message); } finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, [dq, selCat, selLevel, selBenefit]);
+  useEffect(() => { load(page); }, [dq, selCat, selLevel, selBenefit, page]);
 
-  const reset = () => { setSelCat(""); setSelLevel(""); setSelBenefit(""); setQuery(""); };
+  const reset = () => { setSelCat(""); setSelLevel(""); setSelBenefit(""); setQuery(""); setPage(1); };
   const anyF = dq || selCat || selLevel || selBenefit;
 
   const Section = ({ title, open, onToggle, children }) => (
@@ -179,6 +181,29 @@ export default function SchemesPage() {
               </div>
             )}
           </div>
+
+          {/* Pagination Controls */}
+          {!loading && !error && pagination.totalPages > 1 && (
+            <div className="mt-8 flex items-center justify-center gap-2">
+              <button 
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="px-4 py-2 rounded-xl border border-black/10 bg-white text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors shadow-sm"
+              >
+                Previous
+              </button>
+              <span className="text-sm font-bold text-gray-500 px-4">
+                Page {page} of {pagination.totalPages}
+              </span>
+              <button 
+                onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
+                disabled={page >= pagination.totalPages}
+                className="px-4 py-2 rounded-xl border border-black/10 bg-white text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors shadow-sm"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </section>
       </div>
 
