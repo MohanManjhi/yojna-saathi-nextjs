@@ -3,55 +3,55 @@
 import Link from "next/link";
 import { Sparkles, Heart } from "lucide-react";
 
-const PRIMARY = '#0271BC';
-const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
-
 export default function Footer({ lang = "en" }) {
   const t = {
     en: { brand: "Yojna Saathi", tagline: "Empowering every citizen with accessible government scheme assistance.", privacy: "Privacy", terms: "Terms", support: "Support", home: "Home", schemes: "Schemes", chat: "Chat" },
     hi: { brand: "योजना साथी", tagline: "हर नागरिक को सुलभ सरकारी योजना सहायता से सशक्त बनाना।", privacy: "गोपनीयता", terms: "शर्तें", support: "सहायता", home: "होम", schemes: "योजनाएँ", chat: "चैट" },
   }[lang];
 
-  const linkStyle = { color: '#6b7280', textDecoration: 'none', fontSize: 13, lineHeight: '28px', transition: 'color 0.15s' };
-
   return (
-    <footer style={{ borderTop: '1px solid rgba(0,0,0,0.06)', background: 'rgba(255,255,255,0.6)' }}>
-      <div style={{ maxWidth: 1140, margin: '0 auto', padding: '40px 16px 24px' }}>
-        {/* Top */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 32, paddingBottom: 24, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+    <footer className="bg-white/60 border-t border-black/5 mt-auto">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 pb-12 border-b border-black/5">
           {/* Brand */}
-          <div style={{ gridColumn: 'span 1' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: GRAD, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Sparkles style={{ width: 14, height: 14, color: '#fff' }} />
+          <div className="sm:col-span-2 lg:col-span-2">
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0271BC] to-[#1E90FF] flex items-center justify-center shadow-sm">
+                <Sparkles className="w-4 h-4 text-white" />
               </div>
-              <span style={{ fontSize: 16, fontWeight: 800, background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{t.brand}</span>
+              <span className="text-xl font-extrabold gradient-text tracking-tight">{t.brand}</span>
             </div>
-            <p style={{ fontSize: 13, color: '#9ca3af', lineHeight: 1.6, maxWidth: 260 }}>{t.tagline}</p>
+            <p className="text-sm text-gray-500 leading-relaxed max-w-sm">{t.tagline}</p>
           </div>
 
           {/* Navigation */}
           <div>
-            <h4 style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Navigation</h4>
-            <Link href="/" style={linkStyle}>{t.home}</Link><br/>
-            <Link href="/schemes" style={linkStyle}>{t.schemes}</Link><br/>
-            <Link href="/chat" style={linkStyle}>{t.chat}</Link>
+            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-5">{lang === 'en' ? 'Navigation' : 'नेविगेशन'}</h4>
+            <div className="space-y-3">
+              <Link href="/" className="block text-sm text-gray-600 hover:text-[#0271BC] font-medium transition-colors">{t.home}</Link>
+              <Link href="/schemes" className="block text-sm text-gray-600 hover:text-[#0271BC] font-medium transition-colors">{t.schemes}</Link>
+              <Link href="/chat" className="block text-sm text-gray-600 hover:text-[#0271BC] font-medium transition-colors">{t.chat}</Link>
+            </div>
           </div>
 
           {/* Legal */}
           <div>
-            <h4 style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Legal</h4>
-            <a href="#" style={linkStyle}>{t.privacy}</a><br/>
-            <a href="#" style={linkStyle}>{t.terms}</a><br/>
-            <a href="#" style={linkStyle}>{t.support}</a>
+            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-5">{lang === 'en' ? 'Legal' : 'कानूनी'}</h4>
+            <div className="space-y-3">
+              <a href="#" className="block text-sm text-gray-600 hover:text-[#0271BC] font-medium transition-colors">{t.privacy}</a>
+              <a href="#" className="block text-sm text-gray-600 hover:text-[#0271BC] font-medium transition-colors">{t.terms}</a>
+              <a href="#" className="block text-sm text-gray-600 hover:text-[#0271BC] font-medium transition-colors">{t.support}</a>
+            </div>
           </div>
         </div>
 
         {/* Bottom */}
-        <div style={{ paddingTop: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12, color: '#9ca3af' }}>
-          <span>© {new Date().getFullYear()} {t.brand}</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            Made with <Heart style={{ width: 12, height: 12, color: '#ef4444', fill: '#ef4444' }} /> in India 🇮🇳
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <span className="text-sm text-gray-400 font-medium text-center sm:text-left">
+            © {new Date().getFullYear()} {t.brand}. All rights reserved.
+          </span>
+          <span className="flex items-center gap-1.5 text-sm text-gray-400 font-medium">
+            Made with <Heart className="w-4 h-4 text-red-500 fill-red-500" /> in India 🇮🇳
           </span>
         </div>
       </div>

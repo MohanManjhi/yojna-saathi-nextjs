@@ -5,34 +5,45 @@
   html { scroll-behavior: smooth; }
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background: #faf7f2;
-    color: #1a1a2e;
-    line-height: 1.6;
+    background-color: #faf7f2;
+    color: #111827;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
-  ::-webkit-scrollbar { width: 5px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 99px; }
-  *:focus-visible { outline: 2px solid #1E90FF; outline-offset: 2px; }
+}
+
+@layer utilities {
+  .mesh-bg {
+    background-color: #faf7f2;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(2, 113, 188, 0.06) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(30, 144, 255, 0.05) 0px, transparent 50%),
+      radial-gradient(at 50% 100%, rgba(0, 191, 255, 0.04) 0px, transparent 50%);
+  }
+  .glass {
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .gradient-text {
+    background-image: linear-gradient(135deg, #0271BC, #1E90FF);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
 }
 
 @keyframes pulse-dot {
-  0%,100% { opacity:1; }
-  50% { opacity:.35; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* Responsive grid utilities for schemes page — Tailwind v4 doesn't support ! prefix for grid */
-@media (min-width: 1024px) {
-  .\!grid-cols-\[280px_1fr\] {
-    grid-template-columns: 280px 1fr !important;
-  }
-  .\!grid-cols-\[1fr_260px\] {
-    grid-template-columns: 1fr 260px !important;
-  }
+.animate-pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
 }

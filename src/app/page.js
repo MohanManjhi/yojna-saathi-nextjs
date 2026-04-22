@@ -12,10 +12,6 @@ import {
   Sparkles, CheckCircle2, Shield, Landmark, Users, FileText
 } from "lucide-react";
 
-const PRIMARY = '#0271BC';
-const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
-const MAX_W = { maxWidth: 1140, margin: '0 auto', padding: '0 16px' };
-
 export default function Home() {
   const [lang, setLang] = useState("en");
   const [openFaq, setOpenFaq] = useState(null);
@@ -57,9 +53,9 @@ export default function Home() {
   })[lang], [lang]);
 
   const stats = [
-    { v: "3500+", l: t.stat1, icon: <Shield style={{ width: 20, height: 20 }} />, c: PRIMARY, bg: '#EFF6FF' },
-    { v: "1200+", l: t.stat2, icon: <Landmark style={{ width: 20, height: 20 }} />, c: '#059669', bg: '#ECFDF5' },
-    { v: "2300+", l: t.stat3, icon: <Users style={{ width: 20, height: 20 }} />, c: '#D97706', bg: '#FFFBEB' },
+    { v: "3500+", l: t.stat1, icon: <Shield className="w-5 h-5 md:w-6 md:h-6" />, c: "text-[#0271BC]", bg: "bg-blue-50" },
+    { v: "1200+", l: t.stat2, icon: <Landmark className="w-5 h-5 md:w-6 md:h-6" />, c: "text-emerald-600", bg: "bg-emerald-50" },
+    { v: "2300+", l: t.stat3, icon: <Users className="w-5 h-5 md:w-6 md:h-6" />, c: "text-amber-600", bg: "bg-amber-50" },
   ];
 
   const cats = [
@@ -81,141 +77,142 @@ export default function Home() {
   ];
 
   const steps = [
-    { title: t.s1, desc: t.s1d, icon: <FileText style={{ width: 22, height: 22 }} /> },
-    { title: t.s2, desc: t.s2d, icon: <Search style={{ width: 22, height: 22 }} /> },
-    { title: t.s3, desc: t.s3d, icon: <CheckCircle2 style={{ width: 22, height: 22 }} /> },
+    { title: t.s1, desc: t.s1d, icon: <FileText className="w-5 h-5 md:w-6 md:h-6" /> },
+    { title: t.s2, desc: t.s2d, icon: <Search className="w-5 h-5 md:w-6 md:h-6" /> },
+    { title: t.s3, desc: t.s3d, icon: <CheckCircle2 className="w-5 h-5 md:w-6 md:h-6" /> },
   ];
 
-  const btnPrimary = { display: 'inline-flex', alignItems: 'center', gap: 8, background: GRAD, color: '#fff', fontWeight: 600, border: 'none', cursor: 'pointer', padding: '13px 28px', borderRadius: 999, fontSize: 15, textDecoration: 'none' };
-  const btnSecondary = { display: 'inline-flex', alignItems: 'center', gap: 8, background: '#fff', color: PRIMARY, fontWeight: 600, border: '1.5px solid #e5e7eb', cursor: 'pointer', padding: '13px 28px', borderRadius: 999, fontSize: 15, textDecoration: 'none' };
-
   return (
-    <div style={{ minHeight: '100vh', background: '#faf7f2' }}>
+    <div className="min-h-screen flex flex-col">
       <Navbar lang={lang} setLang={setLang} />
 
-      {/* ── HERO ── */}
-      <section style={{ ...MAX_W, paddingTop: 48, paddingBottom: 56 }}>
-        <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 16px', borderRadius: 999, background: '#EFF6FF', border: '1px solid #DBEAFE', fontSize: 13, color: PRIMARY, fontWeight: 500, marginBottom: 20 }}>
-            <Sparkles style={{ width: 14, height: 14 }} />{t.badge}
-          </span>
-          <h1 style={{ fontSize: 'clamp(28px, 6vw, 48px)', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em', color: '#111827' }}>
-            {t.h1a}{' '}
-            <span style={{ background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{t.h1b}</span>
-          </h1>
-          <p style={{ marginTop: 16, fontSize: 'clamp(14px, 2.5vw, 17px)', color: '#6b7280', maxWidth: 520, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.7 }}>
-            {t.desc}
-          </p>
-          <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-              <Link href="/schemes" style={btnPrimary} id="hero-browse-btn">
-                {t.cta1}<ArrowRight style={{ width: 16, height: 16 }} />
+      <main className="flex-1 mesh-bg">
+        {/* ── HERO ── */}
+        <section className="px-4 sm:px-6 lg:px-8 pt-12 pb-16 md:pt-20 md:pb-24 max-w-6xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto">
+            <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-blue-50/80 border border-blue-200 text-sm font-semibold text-[#0271BC] mb-6 shadow-sm">
+              <Sparkles className="w-4 h-4" />{t.badge}
+            </span>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[4rem] font-extrabold tracking-tight text-gray-900 leading-[1.15]">
+              {t.h1a}{' '}
+              <span className="gradient-text">{t.h1b}</span>
+            </h1>
+            <p className="mt-6 text-base sm:text-lg md:text-xl text-gray-600 max-w-2xl mx-auto font-medium leading-relaxed">
+              {t.desc}
+            </p>
+            <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 px-4 sm:px-0">
+              <Link href="/schemes" 
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#0271BC] to-[#1E90FF] text-white px-8 py-3.5 rounded-full font-bold shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all text-[15px]">
+                {t.cta1}<ArrowRight className="w-4 h-4" />
               </Link>
-              <button onClick={() => router.push('/chat')} style={btnSecondary} id="hero-chat-btn">
-                <HelpCircle style={{ width: 16, height: 16 }} />{t.cta2}
+              <button onClick={() => router.push('/chat')} 
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-[#0271BC] border-2 border-gray-100 px-8 py-3.5 rounded-full font-bold shadow-sm hover:border-[#0271BC]/30 hover:bg-blue-50/50 transition-all text-[15px]">
+                <HelpCircle className="w-4 h-4" />{t.cta2}
               </button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── STATS ── */}
-      <section style={{ ...MAX_W, paddingBottom: 48 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
-          {stats.map((s, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 18, borderRadius: 16, background: 'rgba(255,255,255,0.7)', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: s.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: s.c, flexShrink: 0 }}>
-                {s.icon}
-              </div>
-              <div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: s.c, letterSpacing: '-0.02em' }}>{s.v}</div>
-                <div style={{ fontSize: 13, color: '#6b7280', fontWeight: 500 }}>{s.l}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── CATEGORIES ── */}
-      <section style={{ ...MAX_W, paddingBottom: 56 }}>
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <h2 style={{ fontSize: 'clamp(22px, 4vw, 32px)', fontWeight: 800, color: '#111827' }}>{t.catTitle}</h2>
-          <p style={{ color: '#6b7280', marginTop: 6, fontSize: 14 }}>{t.catSub}</p>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 10 }}>
-          {cats.map((c, i) => (
-            <div key={i} style={{ padding: 16, borderRadius: 14, background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(0,0,0,0.06)', cursor: 'pointer', transition: 'transform 0.2s, box-shadow 0.2s' }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.06)'; }}
-              onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
-              <span style={{ fontSize: 28, display: 'block', marginBottom: 6 }}>{c.i}</span>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#111827' }}>{c.n}</div>
-              <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 2 }}>{c.s}</div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: PRIMARY, marginTop: 8 }}>{c.c} {lang === 'en' ? 'Schemes' : 'योजनाएँ'}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── HOW IT WORKS ── */}
-      <section style={{ ...MAX_W, paddingBottom: 56 }}>
-        <div style={{ borderRadius: 24, padding: 'clamp(24px, 4vw, 48px)', background: 'rgba(255,255,255,0.6)', border: '1px solid rgba(0,0,0,0.06)' }}>
-          <div style={{ textAlign: 'center', marginBottom: 36 }}>
-            <h2 style={{ fontSize: 'clamp(22px, 4vw, 32px)', fontWeight: 800, color: '#111827' }}>{t.howTitle}</h2>
-            <p style={{ color: '#6b7280', marginTop: 6, fontSize: 14 }}>{t.howSub}</p>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 32 }}>
-            {steps.map((s, i) => (
-              <div key={i} style={{ textAlign: 'center' }}>
-                <div style={{ width: 40, height: 40, borderRadius: '50%', background: GRAD, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px', fontSize: 14, fontWeight: 700 }}>{i + 1}</div>
-                <div style={{ width: 48, height: 48, borderRadius: 14, background: '#EFF6FF', color: PRIMARY, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>{s.icon}</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#111827' }}>{s.title}</div>
-                <div style={{ fontSize: 13, color: '#6b7280', marginTop: 4, lineHeight: 1.6 }}>{s.desc}</div>
+        {/* ── STATS ── */}
+        <section className="px-4 sm:px-6 lg:px-8 pb-16 max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
+            {stats.map((s, i) => (
+              <div key={i} className="flex items-center gap-4 md:gap-5 p-5 md:p-6 rounded-2xl bg-white/80 border border-black/5 shadow-sm">
+                <div className={`w-12 h-12 md:w-14 md:h-14 rounded-xl flex items-center justify-center shrink-0 ${s.bg} ${s.c}`}>
+                  {s.icon}
+                </div>
+                <div>
+                  <div className={`text-2xl md:text-3xl font-extrabold tracking-tight ${s.c}`}>{s.v}</div>
+                  <div className="text-sm font-semibold text-gray-500 mt-0.5">{s.l}</div>
+                </div>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── FAQ ── */}
-      <section style={{ ...MAX_W, paddingBottom: 56 }}>
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <h2 style={{ fontSize: 'clamp(22px, 4vw, 32px)', fontWeight: 800, color: '#111827' }}>{t.faqTitle}</h2>
-        </div>
-        <div style={{ maxWidth: 640, margin: '0 auto' }}>
-          {faqs.map((f, i) => (
-            <div key={i} style={{ marginBottom: 8, borderRadius: 14, background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(0,0,0,0.06)', overflow: 'hidden' }}>
-              <button onClick={() => setOpenFaq(openFaq === i ? null : i)} style={{
-                width: '100%', textAlign: 'left', padding: '14px 18px', border: 'none', background: 'transparent',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer',
-                fontSize: 14, fontWeight: 600, color: '#111827',
-              }}>
-                <span>{f.q}</span>
-                <ChevronDown style={{ width: 16, height: 16, color: '#9ca3af', flexShrink: 0, transition: 'transform 0.2s', transform: openFaq === i ? 'rotate(180deg)' : 'none' }} />
-              </button>
-              {openFaq === i && (
-                <div style={{ padding: '0 18px 14px', fontSize: 13, color: '#6b7280', lineHeight: 1.7, borderTop: '1px solid rgba(0,0,0,0.04)' }}>
-                  {f.a}
+        {/* ── CATEGORIES ── */}
+        <section className="px-4 sm:px-6 lg:px-8 pb-16 md:pb-24 max-w-6xl mx-auto">
+          <div className="text-center mb-10 md:mb-12">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">{t.catTitle}</h2>
+            <p className="text-gray-500 mt-3 font-medium">{t.catSub}</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+            {cats.map((c, i) => (
+              <div key={i} className="p-5 rounded-2xl bg-white/80 border border-black/5 cursor-pointer shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group">
+                <span className="text-3xl md:text-4xl block mb-3 md:mb-4 group-hover:scale-110 origin-left transition-transform duration-300">{c.i}</span>
+                <div className="text-base font-bold text-gray-900">{c.n}</div>
+                <div className="text-xs text-gray-400 font-medium mt-1">{c.s}</div>
+                <div className="text-xs font-bold text-[#0271BC] mt-4 flex items-center gap-1">
+                  {c.c} {lang === 'en' ? 'Schemes' : 'योजनाएँ'} <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
+              </div>
+            ))}
+          </div>
+        </section>
 
-      {/* ── CTA ── */}
-      <section style={{ ...MAX_W, paddingBottom: 40 }}>
-        <div style={{ borderRadius: 24, padding: 'clamp(32px, 5vw, 56px) clamp(20px, 4vw, 48px)', textAlign: 'center', color: '#fff', background: GRAD, position: 'relative', overflow: 'hidden' }}>
-          <h3 style={{ fontSize: 'clamp(20px, 4vw, 28px)', fontWeight: 800 }}>{t.ctaT}</h3>
-          <p style={{ marginTop: 10, opacity: 0.85, fontSize: 'clamp(13px, 2vw, 16px)' }}>{t.ctaD}</p>
-          <button onClick={() => router.push('/chat')} style={{
-            marginTop: 20, display: 'inline-flex', alignItems: 'center', gap: 8,
-            background: '#fff', color: PRIMARY, fontWeight: 700, border: 'none', borderRadius: 999,
-            padding: '12px 28px', fontSize: 14, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.15)',
-          }} id="cta-chat-btn">
-            <HelpCircle style={{ width: 16, height: 16 }} />{t.ctaBtn}
-          </button>
-        </div>
-      </section>
+        {/* ── HOW IT WORKS ── */}
+        <section className="px-4 sm:px-6 lg:px-8 pb-16 md:pb-24 max-w-6xl mx-auto">
+          <div className="rounded-3xl p-6 md:p-12 lg:p-16 bg-white/60 border border-black/5 shadow-sm">
+            <div className="text-center mb-10 md:mb-14">
+              <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">{t.howTitle}</h2>
+              <p className="text-gray-500 mt-3 font-medium">{t.howSub}</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8 relative">
+              {/* Connector line for desktop */}
+              <div className="hidden md:block absolute top-[44px] left-[16%] right-[16%] h-0.5 bg-gray-200" />
+              
+              {steps.map((s, i) => (
+                <div key={i} className="text-center relative z-10">
+                  <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-[#0271BC] to-[#1E90FF] text-white flex items-center justify-center mx-auto mb-4 text-sm font-bold shadow-md">{i + 1}</div>
+                  <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-blue-50 text-[#0271BC] flex items-center justify-center mx-auto mb-4 shadow-sm border border-blue-100">{s.icon}</div>
+                  <div className="text-lg font-bold text-gray-900">{s.title}</div>
+                  <div className="text-sm text-gray-500 mt-2 max-w-[250px] mx-auto font-medium leading-relaxed">{s.desc}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── FAQ ── */}
+        <section className="px-4 sm:px-6 lg:px-8 pb-16 md:pb-24 max-w-6xl mx-auto">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">{t.faqTitle}</h2>
+          </div>
+          <div className="max-w-3xl mx-auto space-y-3">
+            {faqs.map((f, i) => (
+              <div key={i} className="rounded-2xl bg-white/80 border border-black/5 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                <button onClick={() => setOpenFaq(openFaq === i ? null : i)} 
+                  className="w-full text-left px-5 md:px-6 py-4 md:py-5 flex items-center justify-between gap-4 text-[15px] font-bold text-gray-900 focus:outline-none">
+                  <span>{f.q}</span>
+                  <ChevronDown className={`w-5 h-5 text-gray-400 shrink-0 transition-transform duration-300 ${openFaq === i ? 'rotate-180 text-[#0271BC]' : ''}`} />
+                </button>
+                <div className={`overflow-hidden transition-all duration-300 ease-in-out ${openFaq === i ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+                  <div className="px-5 md:px-6 pb-5 text-sm md:text-[15px] text-gray-500 font-medium leading-relaxed border-t border-black/5 pt-4">
+                    {f.a}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── CTA ── */}
+        <section className="px-4 sm:px-6 lg:px-8 pb-12 md:pb-16 max-w-6xl mx-auto">
+          <div className="rounded-[2rem] p-8 md:p-14 lg:p-20 text-center text-white bg-gradient-to-br from-[#0271BC] via-[#1E90FF] to-[#00BFFF] relative overflow-hidden shadow-xl">
+            {/* Pattern overlay */}
+            <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")" }} />
+            
+            <div className="relative z-10 max-w-2xl mx-auto">
+              <h3 className="text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight">{t.ctaT}</h3>
+              <p className="mt-4 text-white/90 text-sm md:text-base font-medium leading-relaxed">{t.ctaD}</p>
+              <button onClick={() => router.push('/chat')} 
+                className="mt-8 inline-flex items-center gap-2 bg-white text-[#0271BC] px-8 py-3.5 rounded-full text-[15px] font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all">
+                <HelpCircle className="w-5 h-5" />{t.ctaBtn}
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
 
       <Footer lang={lang} />
       <YojnaSaathi />

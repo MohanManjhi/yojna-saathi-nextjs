@@ -3,8 +3,6 @@
 import { useState, useEffect } from 'react';
 import { Download, X, Smartphone } from 'lucide-react';
 
-const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
-
 export default function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [show, setShow] = useState(false);
@@ -27,23 +25,25 @@ export default function PWAInstallPrompt() {
   if (!show) return null;
 
   return (
-    <div style={{ position: 'fixed', bottom: 80, left: 16, right: 16, zIndex: 45, display: 'flex', justifyContent: 'flex-end' }}>
-      <div style={{ width: '100%', maxWidth: 320, background: '#fff', borderRadius: 16, padding: 14, boxShadow: '0 12px 40px rgba(0,0,0,0.15)', border: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <div style={{ width: 40, height: 40, borderRadius: 10, background: GRAD, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Smartphone style={{ width: 18, height: 18, color: '#fff' }} />
+    <div className="fixed bottom-20 left-4 right-4 sm:bottom-6 sm:left-auto sm:right-6 z-[60] flex justify-center sm:justify-end">
+      <div className="w-full max-w-[340px] bg-white rounded-2xl p-4 sm:p-5 shadow-2xl border border-black/5 flex items-start gap-3.5 sm:gap-4 animate-in slide-in-from-bottom-5 duration-300">
+        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-[#0271BC] to-[#1E90FF] flex items-center justify-center shrink-0 shadow-sm">
+          <Smartphone className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#111' }}>Install Yojna Saathi</div>
-          <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>Faster access & offline support</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
-            <button onClick={install} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: GRAD, color: '#fff', border: 'none', borderRadius: 999, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-              <Download style={{ width: 13, height: 13 }} />Install
+        <div className="flex-1 min-w-0 pt-0.5">
+          <div className="text-[15px] sm:text-base font-extrabold text-gray-900 tracking-tight">Install Yojna Saathi</div>
+          <div className="text-xs sm:text-sm font-medium text-gray-500 mt-1">Faster access & offline support</div>
+          <div className="flex items-center gap-3 mt-4">
+            <button onClick={install} className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0271BC] to-[#1E90FF] text-white rounded-full px-4 py-2 text-xs sm:text-sm font-bold shadow-sm hover:shadow-md hover:scale-105 transition-all">
+              <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />Install
             </button>
-            <button onClick={dismiss} style={{ background: 'none', border: 'none', fontSize: 12, color: '#6b7280', cursor: 'pointer', fontWeight: 500 }}>Later</button>
+            <button onClick={dismiss} className="text-xs sm:text-sm font-bold text-gray-500 hover:text-gray-900 transition-colors">
+              Later
+            </button>
           </div>
         </div>
-        <button onClick={dismiss} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, flexShrink: 0 }}>
-          <X style={{ width: 14, height: 14, color: '#9ca3af' }} />
+        <button onClick={dismiss} className="p-1.5 rounded-full hover:bg-gray-100 shrink-0 text-gray-400 hover:text-gray-600 transition-colors">
+          <X className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
       </div>
     </div>

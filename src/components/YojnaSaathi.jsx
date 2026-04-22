@@ -4,9 +4,6 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { MessageCircle, X, Mic, MicOff, Volume2, VolumeX, Send, Bot, Loader2, Globe } from 'lucide-react';
 import { sampleSchemes, languagePatterns, languageNames, greetings, followUpQuestions, formatSchemeResponse } from '@/data/schemesData';
 
-const PRIMARY = '#0271BC';
-const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
-
 const YojnaSaathi = ({ isFullPage = false, onToggleFullPage }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -87,80 +84,83 @@ const YojnaSaathi = ({ isFullPage = false, onToggleFullPage }) => {
   // ── FAB ──
   if (!isOpen && !isFullPage) {
     return (
-      <button onClick={open} style={{
-        position: 'fixed', bottom: 20, right: 20, zIndex: 50, width: 56, height: 56, borderRadius: '50%',
-        background: GRAD, color: '#fff', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        boxShadow: '0 6px 20px rgba(2,113,188,0.4)',
-      }} id="chatbot-toggle">
-        <MessageCircle style={{ width: 24, height: 24 }} />
-        <span style={{ position: 'absolute', top: -2, right: -2, width: 14, height: 14, borderRadius: '50%', background: '#10b981', border: '2px solid #fff', animation: 'pulse-dot 2s ease-in-out infinite' }} />
+      <button onClick={open} 
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#0271BC] to-[#1E90FF] text-white flex items-center justify-center shadow-lg hover:shadow-xl hover:scale-105 transition-all"
+        id="chatbot-toggle">
+        <MessageCircle className="w-6 h-6" />
+        <span className="absolute top-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white animate-pulse-dot" />
       </button>
     );
   }
 
-  const popupStyle = isFullPage
-    ? { position: 'fixed', inset: 0, zIndex: 50, background: '#faf7f2', display: 'flex', flexDirection: 'column' }
-    : { position: 'fixed', zIndex: 50, bottom: 20, right: 20, width: 'min(380px, calc(100vw - 32px))', height: 'min(540px, calc(100vh - 80px))', background: '#fff', borderRadius: 18, boxShadow: '0 20px 60px rgba(0,0,0,0.15)', border: '1px solid rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column', overflow: 'hidden' };
-
   return (
-    <div style={popupStyle}>
+    <div className={isFullPage
+      ? "fixed inset-0 z-50 bg-[#faf7f2] flex flex-col"
+      : "fixed z-50 bottom-0 right-0 sm:bottom-6 sm:right-6 w-full h-[100dvh] sm:w-[380px] sm:h-[600px] sm:max-h-[calc(100vh-80px)] bg-white sm:rounded-2xl shadow-2xl sm:border border-black/5 flex flex-col overflow-hidden"
+    }>
       {/* Header */}
-      <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: GRAD, color: '#fff' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Bot style={{ width: 18, height: 18 }} />
+      <div className="shrink-0 flex items-center justify-between px-4 py-3 sm:py-3.5 bg-gradient-to-r from-[#0271BC] to-[#1E90FF] text-white shadow-sm z-10">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+            <Bot className="w-6 h-6" />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>YojnaSaathi</div>
-            <div style={{ fontSize: 11, opacity: 0.8, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', display: 'inline-block' }} />{languageNames[activeLang]}
+            <div className="font-bold text-base tracking-tight">YojnaSaathi</div>
+            <div className="text-xs text-white/80 flex items-center gap-1.5 font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+              {languageNames[activeLang]}
             </div>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <button onClick={() => setShowLangPicker(!showLangPicker)} style={{ ...iconBtn }}><Globe style={{ width: 16, height: 16 }} /></button>
-          <button onClick={() => { setIsMuted(!isMuted); if (!isMuted) synthRef.current?.cancel(); }} style={{ ...iconBtn }}>
-            {isMuted ? <VolumeX style={{ width: 16, height: 16 }} /> : <Volume2 style={{ width: 16, height: 16 }} />}
+        <div className="flex items-center gap-1">
+          <button onClick={() => setShowLangPicker(!showLangPicker)} className="p-2 rounded-xl hover:bg-white/20 transition-colors">
+            <Globe className="w-5 h-5" />
           </button>
-          <button onClick={close} style={{ ...iconBtn }}><X style={{ width: 16, height: 16 }} /></button>
+          <button onClick={() => { setIsMuted(!isMuted); if (!isMuted) synthRef.current?.cancel(); }} className="p-2 rounded-xl hover:bg-white/20 transition-colors">
+            {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+          </button>
+          {!isFullPage && (
+            <button onClick={close} className="p-2 rounded-xl hover:bg-white/20 transition-colors">
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
       </div>
 
       {/* Language Picker */}
       {showLangPicker && (
-        <div style={{ flexShrink: 0, padding: '8px 12px', background: '#fff', borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+        <div className="shrink-0 p-3 bg-white border-b border-black/5 shadow-sm z-10">
+          <div className="grid grid-cols-3 xs:grid-cols-4 gap-2">
             {Object.entries(languageNames).map(([code, name]) => (
-              <button key={code} onClick={() => { setSelectedLang(code); setShowLangPicker(false); }} style={{
-                padding: '6px 4px', borderRadius: 8, border: 'none', fontSize: 11, fontWeight: 500, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                background: activeLang === code ? PRIMARY : '#f3f4f6', color: activeLang === code ? '#fff' : '#4b5563',
-              }}>{name}</button>
+              <button key={code} onClick={() => { setSelectedLang(code); setShowLangPicker(false); }} 
+                className={`px-2 py-2 rounded-lg text-xs font-bold transition-all truncate
+                  ${activeLang === code ? 'bg-[#0271BC] text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                {name}
+              </button>
             ))}
           </div>
         </div>
       )}
 
       {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 sm:gap-4 bg-gray-50/50">
         {messages.map(m => (
-          <div key={m.id} style={{ display: 'flex', justifyContent: m.type === 'user' ? 'flex-end' : 'flex-start' }}>
-            <div style={{
-              maxWidth: '82%', padding: '10px 14px', borderRadius: 16, fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-              ...(m.type === 'user'
-                ? { background: PRIMARY, color: '#fff', borderBottomRightRadius: 4 }
-                : { background: '#f3f4f6', color: '#1f2937', borderBottomLeftRadius: 4 })
-            }}>
+          <div key={m.id} className={`flex ${m.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div className={`max-w-[85%] sm:max-w-[80%] px-4 py-2.5 rounded-2xl text-[14px] sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words shadow-sm
+              ${m.type === 'user'
+                ? 'bg-gradient-to-br from-[#0271BC] to-[#1E90FF] text-white rounded-br-sm'
+                : 'bg-white text-gray-800 border border-black/5 rounded-bl-sm'}`}>
               {m.text}
-              <div style={{ fontSize: 10, marginTop: 4, opacity: 0.5, textAlign: m.type === 'user' ? 'right' : 'left' }}>
+              <div className={`text-[10px] sm:text-xs mt-1.5 font-medium ${m.type === 'user' ? 'text-white/60 text-right' : 'text-gray-400 text-left'}`}>
                 {m.ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </div>
             </div>
           </div>
         ))}
         {isLoading && (
-          <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-            <div style={{ background: '#f3f4f6', padding: '10px 14px', borderRadius: 16, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#6b7280' }}>
-              <Loader2 style={{ width: 16, height: 16, color: PRIMARY, animation: 'spin 1s linear infinite' }} />
+          <div className="flex justify-start">
+            <div className="bg-white border border-black/5 px-4 py-3 rounded-2xl rounded-bl-sm flex items-center gap-2.5 text-[14px] sm:text-[15px] text-gray-500 font-medium shadow-sm">
+              <Loader2 className="w-5 h-5 text-[#0271BC] animate-spin" />
               {activeLang === 'hi' ? 'सोच रहा हूं…' : 'Thinking…'}
             </div>
           </div>
@@ -169,23 +169,23 @@ const YojnaSaathi = ({ isFullPage = false, onToggleFullPage }) => {
       </div>
 
       {/* Input */}
-      <div style={{ flexShrink: 0, padding: '10px 12px', borderTop: '1px solid rgba(0,0,0,0.06)', background: '#fff', display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+      <div className="shrink-0 p-3 sm:p-4 bg-white border-t border-black/5 flex items-end gap-2 sm:gap-3 z-10">
         <button onClick={() => { if (!recRef.current) return; if (isListening) { recRef.current.stop(); setIsListening(false); } else { recRef.current.start(); setIsListening(true); } }}
-          style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: isListening ? '#ef4444' : '#f3f4f6', color: isListening ? '#fff' : '#6b7280' }}>
-          {isListening ? <MicOff style={{ width: 16, height: 16 }} /> : <Mic style={{ width: 16, height: 16 }} />}
+          className={`shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all
+            ${isListening ? 'bg-red-500 text-white shadow-md animate-pulse' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+          {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
         </button>
         <textarea value={inputText} onChange={e => setInputText(e.target.value)} onKeyDown={onKey} rows={1}
           placeholder={activeLang === 'hi' ? 'संदेश लिखें…' : 'Type a message…'}
-          style={{ flex: 1, resize: 'none', background: '#f3f4f6', borderRadius: 20, padding: '10px 16px', fontSize: 13, border: 'none', outline: 'none', minHeight: 40, maxHeight: 90, fontFamily: 'inherit' }} />
+          className="flex-1 resize-none bg-gray-100 rounded-[1.25rem] px-4 py-2.5 sm:py-3 text-[14px] sm:text-[15px] font-medium border-none outline-none focus:ring-2 focus:ring-[#0271BC]/30 min-h-[44px] sm:min-h-[48px] max-h-[120px] placeholder:text-gray-400" />
         <button onClick={send} disabled={!inputText.trim() || isLoading}
-          style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: GRAD, color: '#fff', opacity: (!inputText.trim() || isLoading) ? 0.4 : 1 }} id="chatbot-send">
-          {isLoading ? <Loader2 style={{ width: 16, height: 16, animation: 'spin 1s linear infinite' }} /> : <Send style={{ width: 16, height: 16 }} />}
+          className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#0271BC] to-[#1E90FF] text-white flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg" 
+          id="chatbot-send">
+          {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 translate-x-[-1px] translate-y-[1px]" />}
         </button>
       </div>
     </div>
   );
 };
-
-const iconBtn = { padding: 8, borderRadius: 8, background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center' };
 
 export default YojnaSaathi;

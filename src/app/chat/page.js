@@ -6,42 +6,44 @@ import YojnaSaathi from '@/components/YojnaSaathi';
 import Navbar from '@/components/Navbar';
 import { Bot, Globe, Zap, Sparkles } from 'lucide-react';
 
-const PRIMARY = '#0271BC';
-const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
-
 export default function ChatPage() {
   const router = useRouter();
   const [lang, setLang] = useState("en");
 
   const features = [
-    { icon: <Globe style={{ width: 16, height: 16 }} />, t: lang === 'en' ? "11 Languages" : "11 भाषाएं", d: lang === 'en' ? "Hindi, Tamil, Bengali, and more" : "हिंदी, तमिल, बंगाली और अधिक" },
-    { icon: <Zap style={{ width: 16, height: 16 }} />, t: lang === 'en' ? "Instant Answers" : "तुरंत उत्तर", d: lang === 'en' ? "Powered by Google Gemini AI" : "Google Gemini AI द्वारा" },
-    { icon: <Sparkles style={{ width: 16, height: 16 }} />, t: lang === 'en' ? "Voice Support" : "आवाज़ सहायता", d: lang === 'en' ? "Speak or type your questions" : "बोलें या टाइप करें" },
+    { icon: <Globe className="w-5 h-5" />, t: lang === 'en' ? "11 Languages" : "11 भाषाएं", d: lang === 'en' ? "Hindi, Tamil, Bengali, and more" : "हिंदी, तमिल, बंगाली और अधिक" },
+    { icon: <Zap className="w-5 h-5" />, t: lang === 'en' ? "Instant Answers" : "तुरंत उत्तर", d: lang === 'en' ? "Powered by Google Gemini AI" : "Google Gemini AI द्वारा" },
+    { icon: <Sparkles className="w-5 h-5" />, t: lang === 'en' ? "Voice Support" : "आवाज़ सहायता", d: lang === 'en' ? "Speak or type your questions" : "बोलें या टाइप करें" },
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#faf7f2', display: 'flex', flexDirection: 'column' }}>
+    <div className="min-h-screen bg-[#faf7f2] flex flex-col">
       <Navbar lang={lang} setLang={setLang} />
 
-      <div style={{ flex: 1, display: 'flex' }}>
+      <div className="flex-1 flex flex-col lg:flex-row h-[calc(100vh-64px)] overflow-hidden">
         {/* Left info panel — desktop only */}
-        <div className="hidden lg:flex" style={{ width: 360, flexShrink: 0, flexDirection: 'column', justifyContent: 'center', padding: '48px 40px', borderRight: '1px solid rgba(0,0,0,0.06)' }}>
-          <div style={{ width: 52, height: 52, borderRadius: 14, background: GRAD, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-            <Bot style={{ width: 24, height: 24, color: '#fff' }} />
+        <div className="hidden lg:flex w-[400px] shrink-0 flex-col justify-center px-10 py-12 border-r border-black/5 bg-white/40">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#0271BC] to-[#1E90FF] flex items-center justify-center mb-6 shadow-sm">
+            <Bot className="w-7 h-7 text-white" />
           </div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, color: '#111', lineHeight: 1.3 }}>
-            {lang === 'en' ? 'Chat with ' : 'बात करें '}<span style={{ background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>YojnaSaathi</span>
+          <h1 className="text-3xl font-extrabold text-gray-900 leading-tight">
+            {lang === 'en' ? 'Chat with ' : 'बात करें '}
+            <span className="gradient-text">YojnaSaathi</span>
           </h1>
-          <p style={{ marginTop: 12, fontSize: 14, color: '#6b7280', lineHeight: 1.7 }}>
-            {lang === 'en' ? 'Ask about government schemes. Find eligible schemes, understand benefits, and get step-by-step application guidance.' : 'सरकारी योजनाओं के बारे में पूछें।'}
+          <p className="mt-4 text-[15px] font-medium text-gray-500 leading-relaxed">
+            {lang === 'en' 
+              ? 'Ask about government schemes. Find eligible schemes, understand benefits, and get step-by-step application guidance.' 
+              : 'सरकारी योजनाओं के बारे में पूछें। योजनाओं के लाभ समझें और आवेदन के लिए मार्गदर्शन प्राप्त करें।'}
           </p>
-          <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="mt-10 flex flex-col gap-6">
             {features.map((f, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: '#EFF6FF', color: PRIMARY, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{f.icon}</div>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#111' }}>{f.t}</div>
-                  <div style={{ fontSize: 12, color: '#9ca3af' }}>{f.d}</div>
+              <div key={i} className="flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0271BC] flex items-center justify-center shrink-0 border border-blue-100/50">
+                  {f.icon}
+                </div>
+                <div className="pt-0.5">
+                  <div className="text-[15px] font-bold text-gray-900">{f.t}</div>
+                  <div className="text-sm font-medium text-gray-500 mt-0.5">{f.d}</div>
                 </div>
               </div>
             ))}
@@ -49,7 +51,7 @@ export default function ChatPage() {
         </div>
 
         {/* Chat area */}
-        <div style={{ flex: 1, position: 'relative' }}>
+        <div className="flex-1 relative bg-white">
           <YojnaSaathi isFullPage={true} onToggleFullPage={() => router.push('/')} />
         </div>
       </div>
