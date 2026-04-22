@@ -16,7 +16,7 @@ export async function GET(request, { params }) {
       );
     }
     
-    const result = await sql('SELECT * FROM government_schemes WHERE id = $1', [id]);
+    const result = await sql.query('SELECT * FROM government_schemes WHERE id = $1', [id]);
     
     if (result.length === 0) {
       return NextResponse.json(

@@ -55,12 +55,12 @@ export async function GET(request) {
       : '';
     
     // Get total count
-    const countResult = await sql(`SELECT COUNT(*) FROM government_schemes ${whereClause}`, params);
+    const countResult = await sql.query(`SELECT COUNT(*) FROM government_schemes ${whereClause}`, params);
     const total = parseInt(countResult[0].count);
     
     // Get paginated results
     const dataParams = [...params, limit, offset];
-    const data = await sql(
+    const data = await sql.query(
       `SELECT * FROM government_schemes ${whereClause} ORDER BY id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       dataParams
     );
