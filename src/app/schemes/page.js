@@ -1,11 +1,8 @@
 'use client';
 
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Search, Filter, Check, Tag, HelpCircle, ArrowUpRight,
-  Languages, SlidersHorizontal, ChevronDown, ChevronRight, Loader2,
-} from "lucide-react";
+import { Search, SlidersHorizontal, ChevronDown, ChevronRight, Loader2, ArrowRight, Check, Tag, X } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import YojnaSaathi from "@/components/YojnaSaathi";
@@ -29,23 +26,14 @@ const CATEGORY_DEFS = [
   { key: "women", name: "Women & Child" },
 ];
 
-const mapCategoryToKey = (categoryName) => {
-  const entry = CATEGORY_DEFS.find(c => c.name === categoryName);
-  return entry ? entry.key : 'social';
-};
-
 const parseJsonField = (field) => {
   if (!field) return [];
   if (Array.isArray(field)) return field;
   if (typeof field === 'string') {
     try { return JSON.parse(field); } catch (e) {
-      const matches = [];
-      const pattern = /'([^']*(?:''[^']*)*)'/g;
-      let match;
-      while ((match = pattern.exec(field)) !== null) {
-        matches.push(match[1].replace(/''/g, "'"));
-      }
-      return matches.length > 0 ? matches : [field];
+      const m = []; const p = /'([^']*(?:''[^']*)*)'/g; let x;
+      while ((x = p.exec(field)) !== null) m.push(x[1].replace(/''/g, "'"));
+      return m.length > 0 ? m : [field];
     }
   }
   return [field];
@@ -55,302 +43,211 @@ export default function SchemesPage() {
   const router = useRouter();
   const [lang, setLang] = useState("en");
 
-  const t = useMemo(() => {
-    const copy = {
-      en: {
-        brand: "Yojna Saathi", searchPlaceholder: "Search schemes…",
-        searchHint: 'For an exact match, put words in quotes — e.g. "Scholarship".',
-        resultPrefix: "We found", resultAvailable: "available schemes",
-        resultFiltered: "matching your filters", sort: "Sort",
-        sortRelevance: "Relevance", sortNewest: "Newest", sortOldest: "Oldest",
-        sidebarTitle: "Filter By", reset: "Reset Filters",
-        schemeCategory: "Scheme Category", level: "Level",
-        benefitType: "Benefit Type", state: "State", central: "Central",
-        cash: "Cash", composite: "Composite", other: "Other",
-        chatbot: "Chat with Saathi", source: "Ministry / Department",
-        viewMore: "View details", search: "Search",
-      },
-      hi: {
-        brand: "योजना साथी", searchPlaceholder: "योजनाएँ खोजें…",
-        searchHint: 'सटीक परिणाम हेतु शब्दों को उद्धरण में लिखें — जैसे "स्कॉलरशिप".',
-        resultPrefix: "हमें मिले", resultAvailable: "उपलब्ध योजनाएँ",
-        resultFiltered: "आपके फ़िल्टर से मेल", sort: "क्रम",
-        sortRelevance: "प्रासंगिक", sortNewest: "नवीनतम", sortOldest: "सबसे पुराने",
-        sidebarTitle: "फ़िल्टर", reset: "रीसेट", schemeCategory: "योजना श्रेणी",
-        level: "स्तर", benefitType: "लाभ का प्रकार", state: "राज्य",
-        central: "केंद्र", cash: "नकद", composite: "समग्र", other: "अन्य",
-        chatbot: "साथी से चैट करें", source: "मंत्रालय / विभाग",
-        viewMore: "विस्तार देखें", search: "खोजें",
-      },
-    };
-    return copy[lang];
-  }, [lang]);
+  const t = useMemo(() => ({
+    en: { searchPlaceholder: "Search schemes by name, keyword…", found: "Found", schemesLabel: "schemes", matchingFilters: "matching your filters", reset: "Reset", filterBy: "Filter By", schemeCategory: "Category", level: "Level", benefitType: "Benefit Type", state: "State", central: "Central", cash: "Cash", composite: "Composite", other: "Other", source: "Ministry", view: "View details", sort: "Sort by", relevance: "Relevance", newest: "Newest", oldest: "Oldest" },
+    hi: { searchPlaceholder: "योजनाएँ खोजें…", found: "मिले", schemesLabel: "योजनाएँ", matchingFilters: "आपके फ़िल्टर से", reset: "रीसेट", filterBy: "फ़िल्टर", schemeCategory: "श्रेणी", level: "स्तर", benefitType: "लाभ प्रकार", state: "राज्य", central: "केंद्र", cash: "नकद", composite: "समग्र", other: "अन्य", source: "मंत्रालय", view: "विस्तार", sort: "क्रम", relevance: "प्रासंगिक", newest: "नवीनतम", oldest: "पुराने" },
+  })[lang], [lang]);
 
   const [schemes, setSchemes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [categoryCounts, setCategoryCounts] = useState({});
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState({ category: false, level: false, benefit: false });
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [selCategories, setSelCategories] = useState(new Set());
-  const [selLevels, setSelLevels] = useState(new Set());
-  const [selBenefitTypes, setSelBenefitTypes] = useState(new Set());
+  const [selCategory, setSelCategory] = useState("");
+  const [selLevel, setSelLevel] = useState("");
+  const [selBenefit, setSelBenefit] = useState("");
   const [sort, setSort] = useState("relevance");
-  const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0, results: 0 });
+  const [pagination, setPagination] = useState({ total: 0, page: 1, totalPages: 0 });
+  const [openSection, setOpenSection] = useState({ category: true, level: false, benefit: false });
 
-  const transformSchemeData = (apiScheme) => {
-    const tags = parseJsonField(apiScheme.Tags);
-    const desc = apiScheme.Details ? (apiScheme.Details.length > 150 ? apiScheme.Details.substring(0, 150) + '...' : apiScheme.Details) : '';
-    return {
-      id: apiScheme.id,
-      title: apiScheme["Scheme Title"] || 'Untitled Scheme',
-      ministry: apiScheme["Department/State"] || 'Unknown Department',
-      description: desc,
-      category: mapCategoryToKey(apiScheme["Scheme Category"]),
-      level: apiScheme.Level?.toLowerCase() || 'central',
-      benefitType: apiScheme["Benefit Type"]?.toLowerCase() || 'other',
-      tags: tags.slice(0, 3),
-    };
-  };
+  // Debounce search
+  useEffect(() => { const t = setTimeout(() => setDebouncedQuery(query), 400); return () => clearTimeout(t); }, [query]);
 
   const loadSchemes = async () => {
     try {
       setLoading(true); setError(null);
-      const filters = {};
-      if (query.trim()) filters.search = query.trim();
-      if (selCategories.size > 0) {
-        const catKey = Array.from(selCategories)[0];
-        const catName = CATEGORY_DEFS.find(c => c.key === catKey)?.name;
-        if (catName) filters.category = catName;
-      }
-      if (selLevels.size > 0) filters.level = Array.from(selLevels)[0];
-      if (selBenefitTypes.size > 0) filters.benefitType = Array.from(selBenefitTypes)[0];
-
-      const params = new URLSearchParams({ page: '1', limit: '20', ...filters });
-      const url = filters.search ? `/api/schemes?${params}` : `/api/schemes?${params}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const data = await response.json();
-      setSchemes(data.data.map(transformSchemeData));
-      setPagination({ page: data.page, total: data.total, totalPages: data.totalPages, results: data.results });
-    } catch (err) { setError(err.message); } finally { setLoading(false); }
+      const p = new URLSearchParams({ page: '1', limit: '20' });
+      if (debouncedQuery.trim()) p.set('search', debouncedQuery.trim());
+      if (selCategory) { const cat = CATEGORY_DEFS.find(c => c.key === selCategory); if (cat) p.set('category', cat.name); }
+      if (selLevel) p.set('level', selLevel);
+      if (selBenefit) p.set('benefitType', selBenefit);
+      const r = await fetch(`/api/schemes?${p}`);
+      if (!r.ok) throw new Error(`Error ${r.status}`);
+      const d = await r.json();
+      setSchemes(d.data.map(s => ({
+        id: s.id,
+        title: s["Scheme Title"] || 'Untitled',
+        ministry: s["Department/State"] || '',
+        desc: s.Details ? (s.Details.length > 160 ? s.Details.substring(0, 160) + '…' : s.Details) : '',
+        category: s["Scheme Category"] || '',
+        level: s.Level || '',
+        benefitType: s["Benefit Type"] || '',
+        tags: parseJsonField(s.Tags).slice(0, 3),
+      })));
+      setPagination({ total: d.total, page: d.page, totalPages: d.totalPages });
+    } catch (e) { setError(e.message); } finally { setLoading(false); }
   };
 
-  const fetchCategoryCounts = async () => {
-    try {
-      const res = await fetch('/api/schemes/summary');
-      if (res.ok) {
-        const data = await res.json();
-        if (data.categoryCounts) {
-          const counts = {};
-          data.categoryCounts.forEach(item => { counts[item.category] = parseInt(item.count); });
-          setCategoryCounts(counts);
-        }
-      }
-    } catch (err) {}
-  };
+  useEffect(() => { loadSchemes(); }, [debouncedQuery, selCategory, selLevel, selBenefit]);
 
-  useEffect(() => { loadSchemes(); fetchCategoryCounts(); }, []);
-  useEffect(() => { loadSchemes(); }, [selCategories, selLevels, selBenefitTypes, query]);
-
-  const resetFilters = () => {
-    setSelCategories(new Set()); setSelLevels(new Set());
-    setSelBenefitTypes(new Set()); setQuery(""); setSort("relevance");
-  };
-
-  const toggleSet = (set, value) => {
-    const next = new Set(set);
-    if (next.has(value)) next.delete(value); else next.add(value);
-    return next;
-  };
-
-  const anyFiltersApplied = query.trim().length > 0 || selCategories.size > 0 || selLevels.size > 0 || selBenefitTypes.size > 0;
+  const resetFilters = () => { setSelCategory(""); setSelLevel(""); setSelBenefit(""); setQuery(""); };
+  const anyFilters = debouncedQuery || selCategory || selLevel || selBenefit;
 
   const Section = ({ title, isOpen, onToggle, children }) => (
-    <div className="border border-gray-100 rounded-xl bg-white/80 overflow-hidden">
-      <button className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition-colors" onClick={onToggle}>
-        <span className="font-medium text-sm">{title}</span>
+    <div className="rounded-xl border bg-white/60 overflow-hidden" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
+      <button className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50/60 transition-colors" onClick={onToggle}>
+        {title}
         {isOpen ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
       </button>
-      {isOpen && <div className="px-3 pb-3">{children}</div>}
+      {isOpen && <div className="px-3 pb-3 pt-1">{children}</div>}
     </div>
   );
 
-  const CheckboxRow = ({ checked, onChange, label, count }) => (
-    <label className="flex items-center justify-between gap-3 px-2 py-2 rounded-lg hover:bg-blue-50/50 cursor-pointer transition-colors">
-      <div className="flex items-center gap-3">
-        <span className={`w-5 h-5 inline-flex items-center justify-center rounded border-2 transition-all ${
-          checked ? "bg-gradient-to-r from-[#0271BC] to-[#1E90FF] border-[#0271BC] text-white" : "bg-white border-gray-300"
-        }`}>
-          {checked ? <Check className="w-3.5 h-3.5" /> : null}
+  const Radio = ({ checked, label, onChange, count }) => (
+    <label className="flex items-center justify-between px-2 py-2 rounded-lg hover:bg-blue-50/40 cursor-pointer transition-colors text-sm">
+      <span className="flex items-center gap-2.5">
+        <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${checked ? "border-[#0271BC] bg-[#0271BC]" : "border-gray-300"}`}>
+          {checked && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
         </span>
-        <span className="text-sm">{label}</span>
-      </div>
-      {typeof count === "number" && <span className="text-xs text-gray-400 font-medium">{count}</span>}
-      <input type="checkbox" className="hidden" checked={checked} onChange={onChange} />
+        <span className={checked ? "text-[#0271BC] font-medium" : "text-gray-600"}>{label}</span>
+      </span>
+      {typeof count === 'number' && <span className="text-xs text-gray-400">{count}</span>}
+      <input type="radio" className="hidden" checked={checked} onChange={onChange} />
     </label>
   );
 
-  const PrettyTag = ({ children }) => (
-    <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-blue-50 text-[#0271BC] border border-blue-100 font-medium">
-      <Tag className="w-3 h-3" />{children}
-    </span>
-  );
-
-  const filterContent = (
-    <div className="space-y-4">
-      <button className="text-sm text-[#0271BC] hover:underline font-medium" onClick={() => { resetFilters(); setShowFilters(false); }}>
-        {t.reset}
-      </button>
-      <Section title={t.schemeCategory} isOpen={open.category} onToggle={() => setOpen(o => ({ ...o, category: !o.category }))}>
-        <div className="max-h-64 overflow-auto pr-1">
+  const filterPanel = (
+    <div className="space-y-3">
+      {anyFilters && (
+        <button onClick={() => { resetFilters(); setShowFilters(false); }} className="text-sm text-[#0271BC] font-medium hover:underline">{t.reset}</button>
+      )}
+      <Section title={t.schemeCategory} isOpen={openSection.category} onToggle={() => setOpenSection(p => ({ ...p, category: !p.category }))}>
+        <div className="max-h-56 overflow-y-auto space-y-0.5 pr-1">
           {CATEGORY_DEFS.map(c => (
-            <CheckboxRow key={c.key} label={c.name} count={categoryCounts[c.name] || 0}
-              checked={selCategories.has(c.key)} onChange={() => setSelCategories(s => toggleSet(s, c.key))} />
+            <Radio key={c.key} label={c.name} checked={selCategory === c.key}
+              onChange={() => setSelCategory(selCategory === c.key ? "" : c.key)} />
           ))}
         </div>
       </Section>
-      <Section title={t.level} isOpen={open.level} onToggle={() => setOpen(o => ({ ...o, level: !o.level }))}>
-        {[{ key: "state", label: t.state }, { key: "central", label: t.central }].map(opt => (
-          <CheckboxRow key={opt.key} label={opt.label} checked={selLevels.has(opt.key)}
-            onChange={() => setSelLevels(s => toggleSet(s, opt.key))} />
+      <Section title={t.level} isOpen={openSection.level} onToggle={() => setOpenSection(p => ({ ...p, level: !p.level }))}>
+        {["State", "Central"].map(v => (
+          <Radio key={v} label={v === "State" ? t.state : t.central} checked={selLevel === v.toLowerCase()}
+            onChange={() => setSelLevel(selLevel === v.toLowerCase() ? "" : v.toLowerCase())} />
         ))}
       </Section>
-      <Section title={t.benefitType} isOpen={open.benefit} onToggle={() => setOpen(o => ({ ...o, benefit: !o.benefit }))}>
-        {[{ key: "cash", label: t.cash }, { key: "composite", label: t.composite }, { key: "other", label: t.other }].map(opt => (
-          <CheckboxRow key={opt.key} label={opt.label} checked={selBenefitTypes.has(opt.key)}
-            onChange={() => setSelBenefitTypes(s => toggleSet(s, opt.key))} />
+      <Section title={t.benefitType} isOpen={openSection.benefit} onToggle={() => setOpenSection(p => ({ ...p, benefit: !p.benefit }))}>
+        {[{ v: "cash", l: t.cash }, { v: "composite", l: t.composite }, { v: "other", l: t.other }].map(o => (
+          <Radio key={o.v} label={o.l} checked={selBenefit === o.v}
+            onChange={() => setSelBenefit(selBenefit === o.v ? "" : o.v)} />
         ))}
       </Section>
-      <div className="rounded-2xl p-4 bg-gradient-to-br from-[#0271BC] to-[#00BFFF] text-white space-y-2 shadow-lg">
-        <div className="flex items-center gap-2">
-          <Languages className="w-5 h-5" />
-          <h3 className="font-semibold">Multilingual Assistant</h3>
-        </div>
-        <p className="text-sm opacity-90">Get guidance in your regional language.</p>
-        <button onClick={() => { setShowFilters(false); router.push('/chat'); }}
-          className="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-white text-[#0271BC] px-4 py-2 font-medium btn-press">
-          <HelpCircle className="w-4 h-4" />{t.chatbot}
-        </button>
-      </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen mesh-bg text-gray-900">
+    <div className="min-h-screen mesh-bg">
       <Navbar lang={lang} setLang={setLang} />
 
-      {/* Mobile Filter Button */}
-      <div className="lg:hidden sticky top-0 z-30 glass border-b px-4 py-2">
-        <button onClick={() => setShowFilters(true)}
-          className="w-full flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0271BC] to-[#1E90FF] text-white px-4 py-2 font-medium">
-          <SlidersHorizontal className="w-4 h-4" /><span>{t.sidebarTitle}</span>
-          {anyFiltersApplied && <span className="flex items-center justify-center w-5 h-5 text-xs bg-white text-[#0271BC] rounded-full font-bold">
-            {selCategories.size + selLevels.size + selBenefitTypes.size}
-          </span>}
-        </button>
-      </div>
-
-      {/* Mobile Filter Panel */}
-      <div className={`fixed inset-0 bg-black/50 z-50 transition-opacity lg:hidden ${showFilters ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-        <div className={`absolute inset-y-0 left-0 w-[85%] max-w-md bg-[#faf7f2] transform transition-transform ${showFilters ? 'translate-x-0' : '-translate-x-full'}`}>
-          <div className="h-full overflow-auto">
-            <div className="sticky top-0 bg-white/90 backdrop-blur-sm border-b p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-[#0271BC]" />
-                <h2 className="font-semibold">{t.sidebarTitle}</h2>
-              </div>
-              <button onClick={() => setShowFilters(false)} className="p-2 hover:bg-gray-100 rounded-full">✕</button>
+      {/* ── Search Bar ── */}
+      <div className="border-b bg-white/60" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
+        <div className="container-app py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex-1 flex items-center gap-3 bg-white border rounded-xl px-4 py-2.5" style={{ borderColor: "rgba(0,0,0,0.1)" }}>
+              <Search className="w-5 h-5 text-gray-400 shrink-0" />
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.searchPlaceholder}
+                className="w-full bg-transparent outline-none text-sm placeholder:text-gray-400" />
+              {query && <button onClick={() => setQuery("")} className="p-1 hover:bg-gray-100 rounded-full"><X className="w-4 h-4 text-gray-400" /></button>}
             </div>
-            <div className="p-4">{filterContent}</div>
+            <button onClick={() => setShowFilters(true)}
+              className="lg:hidden shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border font-medium text-sm transition-colors hover:bg-gray-50"
+              style={{ borderColor: "rgba(0,0,0,0.1)" }}>
+              <SlidersHorizontal className="w-4 h-4" />Filters
+              {anyFilters && <span className="w-5 h-5 flex items-center justify-center rounded-full bg-[#0271BC] text-white text-xs">!</span>}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* PAGE CONTENT */}
-      <main className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* LEFT SIDEBAR */}
-        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-[#0271BC]" />
-              <h2 className="font-semibold">{t.sidebarTitle}</h2>
+      {/* ── Mobile Filter Overlay ── */}
+      {showFilters && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/30" onClick={() => setShowFilters(false)} />
+          <div className="absolute inset-y-0 left-0 w-[85%] max-w-sm bg-[hsl(var(--bg))] shadow-xl overflow-y-auto">
+            <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
+              <h2 className="font-bold">{t.filterBy}</h2>
+              <button onClick={() => setShowFilters(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
             </div>
-            <button className="text-sm text-[#0271BC] hover:underline font-medium" onClick={resetFilters}>{t.reset}</button>
+            <div className="p-4">{filterPanel}</div>
           </div>
-          {filterContent}
+        </div>
+      )}
+
+      {/* ── Layout ── */}
+      <main className="container-app py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Sidebar */}
+        <aside className="hidden lg:block lg:col-span-3 space-y-3 sticky top-[calc(var(--nav-h)+16px)] self-start max-h-[calc(100vh-var(--nav-h)-32px)] overflow-y-auto">
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="font-bold text-sm">{t.filterBy}</h2>
+            {anyFilters && <button onClick={resetFilters} className="text-xs text-[#0271BC] font-medium hover:underline">{t.reset}</button>}
+          </div>
+          {filterPanel}
         </aside>
 
-        {/* RIGHT: RESULTS */}
-        <section className="lg:col-span-8 xl:col-span-9 space-y-4">
-          <p className="text-xs text-gray-500">{t.searchHint}</p>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-            <div className="text-sm">
-              <span className="font-semibold">{t.resultPrefix} {pagination.total || schemes.length}</span>{' '}
-              {anyFiltersApplied ? t.resultFiltered : t.resultAvailable}
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600">{t.sort}:</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}
-                className="text-sm border rounded-lg px-3 py-1.5 bg-white focus:ring-2 focus:ring-[#0271BC]/20 focus:border-[#0271BC] outline-none">
-                <option value="relevance">{t.sortRelevance}</option>
-                <option value="newest">{t.sortNewest}</option>
-                <option value="oldest">{t.sortOldest}</option>
-              </select>
-            </div>
+        {/* Results */}
+        <section className="lg:col-span-9 space-y-4">
+          {/* Results header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p className="text-sm text-gray-500">
+              <span className="font-bold text-gray-900">{t.found} {pagination.total}</span> {t.schemesLabel}
+              {anyFilters && <span className="text-gray-400"> · {t.matchingFilters}</span>}
+            </p>
+            <select value={sort} onChange={e => setSort(e.target.value)}
+              className="text-sm border rounded-lg px-3 py-2 bg-white outline-none w-full sm:w-auto" style={{ borderColor: "rgba(0,0,0,0.1)" }}>
+              <option value="relevance">{t.sort}: {t.relevance}</option>
+              <option value="newest">{t.sort}: {t.newest}</option>
+              <option value="oldest">{t.sort}: {t.oldest}</option>
+            </select>
           </div>
 
-          {/* Scheme Cards */}
+          {/* Cards */}
           <div className="space-y-3" id="scheme-results">
             {loading && (
-              <div className="rounded-2xl bg-white/80 p-8 border text-center text-gray-600">
-                <div className="flex items-center justify-center gap-3">
-                  <Loader2 className="w-6 h-6 animate-spin text-[#0271BC]" />
-                  <span className="font-medium">Loading schemes...</span>
-                </div>
+              <div className="flex items-center justify-center py-16 text-gray-500 gap-3">
+                <Loader2 className="w-5 h-5 animate-spin text-[#0271BC]" /><span className="text-sm font-medium">Loading schemes…</span>
               </div>
             )}
             {error && (
-              <div className="rounded-2xl bg-red-50 p-6 border border-red-200 text-center text-red-600">
-                <p className="font-medium">Error loading schemes</p>
-                <p className="text-sm mt-1">{error}</p>
-                <button onClick={loadSchemes} className="mt-3 text-sm text-red-700 hover:underline font-medium">Try again</button>
+              <div className="rounded-2xl bg-red-50 border border-red-100 p-6 text-center">
+                <p className="text-red-600 font-medium text-sm">{error}</p>
+                <button onClick={loadSchemes} className="mt-2 text-sm text-red-700 hover:underline font-medium">Try again</button>
               </div>
             )}
-            {!loading && !error && schemes.map((s, idx) => (
-              <motion.article key={s.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.03 }}
-                className="rounded-2xl bg-white/80 p-5 border border-gray-100 card-hover">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-lg font-semibold break-words text-gray-900">{s.title}</h3>
-                    <p className="text-sm text-gray-500 mt-1">
-                      <span className="font-medium text-gray-600">{t.source}:</span> {s.ministry}
-                    </p>
+            {!loading && !error && schemes.map((s, i) => (
+              <motion.article key={s.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
+                className="rounded-2xl bg-white/80 border p-5 card-hover" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-bold text-gray-900 leading-snug">{s.title}</h3>
+                    <p className="text-xs text-gray-400 mt-1 font-medium">{s.ministry}</p>
                   </div>
                   <button onClick={() => router.push(`/schemes/${s.id}`)}
-                    className="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#0271BC] to-[#1E90FF] text-white text-sm px-4 py-2 hover:shadow-md transition-all btn-press">
-                    {t.viewMore}<ArrowUpRight className="w-4 h-4" />
+                    className="btn-primary shrink-0 !py-2 !px-5 !text-sm">
+                    {t.view}<ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <p className="mt-3 text-gray-600 text-sm leading-relaxed">{s.description}</p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {s.tags.map((tg) => <PrettyTag key={tg}>{tg}</PrettyTag>)}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2 text-xs text-gray-500">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-50 border border-gray-100">
-                    {CATEGORY_DEFS.find(c => c.key === s.category)?.name ?? "Category"}
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-50 border border-gray-100 capitalize">{s.level}</span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-50 border border-gray-100 capitalize">{s.benefitType}</span>
+                {s.desc && <p className="mt-3 text-sm text-gray-500 leading-relaxed">{s.desc}</p>}
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {s.tags.map(tag => <span key={tag} className="pill !text-[11px] !py-0.5"><Tag className="w-3 h-3" />{tag}</span>)}
+                  <span className="pill !text-[11px] !py-0.5 !bg-gray-50 !text-gray-500 !border-gray-200">{s.level || "Central"}</span>
+                  <span className="pill !text-[11px] !py-0.5 !bg-gray-50 !text-gray-500 !border-gray-200">{s.benefitType || "Other"}</span>
                 </div>
               </motion.article>
             ))}
             {!loading && !error && schemes.length === 0 && (
-              <div className="rounded-2xl bg-white/80 p-8 border text-center text-gray-500">
-                <p className="font-medium">No schemes match your current filters.</p>
-                <button onClick={resetFilters} className="mt-2 text-[#0271BC] hover:underline text-sm font-medium">Clear all filters</button>
+              <div className="py-16 text-center text-gray-400">
+                <p className="font-medium">No schemes found.</p>
+                <button onClick={resetFilters} className="mt-2 text-sm text-[#0271BC] hover:underline font-medium">Clear filters</button>
               </div>
             )}
           </div>

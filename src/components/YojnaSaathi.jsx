@@ -2,10 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  MessageCircle, X, Mic, MicOff, Volume2, VolumeX, Send, 
-  Maximize2, Minimize2, Bot, User, Loader2, Globe
-} from 'lucide-react';
+import { MessageCircle, X, Mic, MicOff, Volume2, VolumeX, Send, Bot, User, Loader2, Globe } from 'lucide-react';
 import { sampleSchemes, languagePatterns, languageNames, greetings, followUpQuestions, formatSchemeResponse } from '@/data/schemesData';
 
 const YojnaSaathi = ({ isFullPage = false, onToggleFullPage }) => {
@@ -18,269 +15,141 @@ const YojnaSaathi = ({ isFullPage = false, onToggleFullPage }) => {
   const [isListening, setIsListening] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
-  const [showLanguageSelector, setShowLanguageSelector] = useState(false);
-  const [recentQuestions, setRecentQuestions] = useState([]);
+  const [showLangPicker, setShowLangPicker] = useState(false);
 
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
   const synthRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
-  useEffect(() => { scrollToBottom(); }, [messages]);
-
-  const detectLanguage = useCallback((text) => {
+  const detectLang = useCallback((text) => {
     if (!text) return 'en';
-    for (const [lang, pattern] of Object.entries(languagePatterns)) {
-      if (pattern.test(text)) return lang;
-    }
+    for (const [lang, pattern] of Object.entries(languagePatterns)) { if (pattern.test(text)) return lang; }
     return 'en';
-  }, []);
-
-  useEffect(() => {
-    const cached = localStorage.getItem('yojnaSaathi_recentQuestions');
-    if (cached) {
-      try { setRecentQuestions(JSON.parse(cached)); } catch (e) {}
-    }
   }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      recognitionRef.current = new SpeechRecognition();
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognitionRef.current = new SR();
       recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
       recognitionRef.current.lang = 'hi-IN';
-
-      recognitionRef.current.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        setInputText(transcript);
-        setDetectedLanguage(detectLanguage(transcript));
-        setIsListening(false);
-      };
+      recognitionRef.current.onresult = (e) => { const t = e.results[0][0].transcript; setInputText(t); setDetectedLanguage(detectLang(t)); setIsListening(false); };
       recognitionRef.current.onerror = () => setIsListening(false);
       recognitionRef.current.onend = () => setIsListening(false);
     }
-    if ('speechSynthesis' in window) {
-      synthRef.current = window.speechSynthesis;
-    }
+    if ('speechSynthesis' in window) synthRef.current = window.speechSynthesis;
     return () => { if (recognitionRef.current) recognitionRef.current.stop(); };
-  }, [detectLanguage]);
+  }, [detectLang]);
 
-  const speakText = useCallback((text, lang = detectedLanguage) => {
+  const speak = useCallback((text, lang = detectedLanguage) => {
     if (isMuted || !synthRef.current) return;
     synthRef.current.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const langMap = {
-      'hi': 'hi-IN', 'ta': 'ta-IN', 'te': 'te-IN', 'bn': 'bn-IN',
-      'gu': 'gu-IN', 'pa': 'pa-IN', 'kn': 'kn-IN', 'ml': 'ml-IN',
-      'or': 'or-IN', 'mr': 'mr-IN', 'en': 'en-IN'
-    };
-    utterance.lang = langMap[lang] || 'en-IN';
-    utterance.rate = 0.9;
-    utterance.pitch = 1.1;
-    utterance.volume = 0.9;
-    utterance.text = text
-      .replace(/https?:\/\/[^\s]+/g, '')
-      .replace(/[.,!?;:]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    synthRef.current.speak(utterance);
+    const u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/[^\s]+/g, '').replace(/[.,!?;:]/g, ' ').replace(/\s+/g, ' ').trim());
+    const m = { hi:'hi-IN', ta:'ta-IN', te:'te-IN', bn:'bn-IN', gu:'gu-IN', pa:'pa-IN', kn:'kn-IN', ml:'ml-IN', or:'or-IN', mr:'mr-IN', en:'en-IN' };
+    u.lang = m[lang] || 'en-IN'; u.rate = 0.9; u.pitch = 1.1;
+    synthRef.current.speak(u);
   }, [isMuted, detectedLanguage]);
 
-  const initializeChatbot = useCallback(() => {
+  const initChat = useCallback(() => {
     if (isInitialized) return;
-    const currentLang = selectedLanguage || detectedLanguage;
-    const greeting = greetings[currentLang] || greetings.en;
-    setMessages([{ id: Date.now(), type: 'bot', text: greeting, timestamp: new Date() }]);
+    const l = selectedLanguage || detectedLanguage;
+    const g = greetings[l] || greetings.en;
+    setMessages([{ id: Date.now(), type: 'bot', text: g, ts: new Date() }]);
     setIsInitialized(true);
-    setTimeout(() => speakText(greeting, currentLang), 200);
-  }, [selectedLanguage, detectedLanguage, isInitialized, speakText]);
+    setTimeout(() => speak(g, l), 200);
+  }, [selectedLanguage, detectedLanguage, isInitialized, speak]);
 
-  const openChatbot = () => {
-    setIsOpen(true);
-    if (!isInitialized) initializeChatbot();
-  };
+  const open = () => { setIsOpen(true); if (!isInitialized) initChat(); };
+  const close = () => { setIsOpen(false); setIsInitialized(false); setMessages([]); recognitionRef.current?.stop(); synthRef.current?.cancel(); };
 
-  const closeChatbot = () => {
-    setIsOpen(false);
-    setIsInitialized(false);
-    setMessages([]);
-    if (recognitionRef.current) recognitionRef.current.stop();
-    if (synthRef.current) synthRef.current.cancel();
-  };
-
-  const toggleListening = () => {
-    if (!recognitionRef.current) return;
-    if (isListening) { recognitionRef.current.stop(); setIsListening(false); }
-    else { recognitionRef.current.start(); setIsListening(true); }
-  };
-
-  const toggleMute = () => {
-    setIsMuted(!isMuted);
-    if (!isMuted && synthRef.current) synthRef.current.cancel();
-  };
-
-  const handleSchemeQuery = (userMessage, lang) => {
-    const message = userMessage.toLowerCase();
-    for (const scheme of sampleSchemes) {
-      if (message.includes(scheme.title.toLowerCase()) || 
-          message.includes(scheme.titleHindi.toLowerCase()) || 
-          message.includes(scheme.category.toLowerCase())) {
-        return JSON.stringify(formatSchemeResponse(scheme, lang), null, 2);
-      }
+  const handleSchemeQuery = (msg, lang) => {
+    const m = msg.toLowerCase();
+    for (const s of sampleSchemes) {
+      if (m.includes(s.title.toLowerCase()) || m.includes(s.titleHindi.toLowerCase()) || m.includes(s.category.toLowerCase()))
+        return JSON.stringify(formatSchemeResponse(s, lang), null, 2);
     }
     return null;
   };
 
-  const handleSendMessage = async () => {
+  const send = async () => {
     if (!inputText.trim() || isLoading) return;
-
-    const userMessage = { id: Date.now(), type: 'user', text: inputText, timestamp: new Date() };
-    setMessages(prev => [...prev, userMessage]);
-    setInputText('');
-    setIsLoading(true);
-
-    setRecentQuestions(prev => {
-      const newQ = [inputText, ...prev.filter(q => q !== inputText)].slice(0, 5);
-      localStorage.setItem('yojnaSaathi_recentQuestions', JSON.stringify(newQ));
-      return newQ;
-    });
-
-    const detectedLang = detectLanguage(inputText);
-    setDetectedLanguage(detectedLang);
-
+    const userMsg = { id: Date.now(), type: 'user', text: inputText, ts: new Date() };
+    setMessages(p => [...p, userMsg]); setInputText(''); setIsLoading(true);
+    const lang = detectLang(inputText); setDetectedLanguage(lang);
     try {
-      const schemeResponse = handleSchemeQuery(inputText, detectedLang);
+      const scheme = handleSchemeQuery(inputText, lang);
       let response;
-
-      if (schemeResponse) {
-        response = schemeResponse;
-      } else {
-        // Call our secure server-side API route
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: inputText, language: detectedLang }),
-        });
-        const data = await res.json();
-        response = data.response;
-      }
-
-      setMessages(prev => [...prev, { id: Date.now() + 1, type: 'bot', text: response, timestamp: new Date() }]);
-
-      const followUp = followUpQuestions[detectedLang] || followUpQuestions.en;
-      setTimeout(() => {
-        setMessages(prev => [...prev, { id: Date.now() + 2, type: 'bot', text: followUp, timestamp: new Date() }]);
-        speakText(response, detectedLang);
-      }, 300);
-    } catch (error) {
-      setMessages(prev => [...prev, {
-        id: Date.now() + 1, type: 'bot',
-        text: detectedLang === 'hi' ? 'क्षमा करें, कुछ त्रुटि हुई है। कृपया पुनः प्रयास करें।' : 'Sorry, there was an error. Please try again.',
-        timestamp: new Date()
-      }]);
-    } finally {
-      setIsLoading(false);
-    }
+      if (scheme) { response = scheme; }
+      else { const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: inputText, language: lang }) }); const d = await r.json(); response = d.response; }
+      setMessages(p => [...p, { id: Date.now() + 1, type: 'bot', text: response, ts: new Date() }]);
+      const fu = followUpQuestions[lang] || followUpQuestions.en;
+      setTimeout(() => { setMessages(p => [...p, { id: Date.now() + 2, type: 'bot', text: fu, ts: new Date() }]); speak(response, lang); }, 300);
+    } catch { setMessages(p => [...p, { id: Date.now() + 1, type: 'bot', text: lang === 'hi' ? 'क्षमा करें, कुछ त्रुटि हुई है।' : 'Sorry, something went wrong.', ts: new Date() }]); }
+    finally { setIsLoading(false); }
   };
 
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
+  const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
 
-  // Floating button (popup mode)
+  // ── FAB ──
   if (!isOpen && !isFullPage) {
     return (
-      <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} className="fixed bottom-6 right-6 z-50">
-        <motion.button
-          whileHover={{ scale: 1.1, rotate: 5 }}
-          whileTap={{ scale: 0.9 }}
-          onClick={openChatbot}
-          className="relative bg-gradient-to-r from-[#0271BC] to-[#00BFFF] text-white p-4 rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 group"
-          aria-label="Open YojnaSaathi Chatbot"
-          id="chatbot-toggle"
-        >
-          <MessageCircle className="w-6 h-6" />
-          <motion.div
-            animate={{ scale: [1, 1.2, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="absolute inset-0 bg-gradient-to-r from-[#0271BC] to-[#00BFFF] rounded-full opacity-30"
-          />
-          <div className="absolute -top-2 -right-2 bg-emerald-500 text-white text-xs px-2 py-0.5 rounded-full pulse-dot font-medium">
-            Live
-          </div>
-        </motion.button>
-      </motion.div>
+      <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}
+        onClick={open}
+        className="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-lg"
+        style={{ background: "linear-gradient(135deg,#0271BC,#1E90FF)", boxShadow: "0 6px 20px rgba(2,113,188,0.4)" }}
+        aria-label="Open chat" id="chatbot-toggle">
+        <MessageCircle className="w-6 h-6" />
+        <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white pulse-dot" />
+      </motion.button>
     );
   }
 
+  const activeLang = selectedLanguage || detectedLanguage;
+
   return (
     <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 20 }}
-        className={`${
-          isFullPage 
-            ? 'fixed inset-0 z-50 mesh-bg' 
-            : 'fixed bottom-6 right-6 w-[400px] h-[620px] bg-white rounded-3xl shadow-2xl border border-gray-200/50 z-50 overflow-hidden'
-        } flex flex-col`}
-      >
-        {/* Header */}
-        <div className="bg-gradient-to-r from-[#0271BC] via-[#1E90FF] to-[#00BFFF] text-white p-4 rounded-t-3xl flex items-center justify-between relative overflow-hidden">
-          <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(255,255,255,0.3), transparent 50%), radial-gradient(circle at 80% 50%, rgba(255,255,255,0.2), transparent 50%)' }} />
-          <div className="relative flex items-center gap-3">
-            <motion.div animate={{ rotate: [0, 10, -10, 0] }} transition={{ duration: 2, repeat: Infinity }}>
-              <Bot className="w-6 h-6" />
-            </motion.div>
-            <div>
-              <h3 className="font-bold text-lg">YojnaSaathi</h3>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full pulse-dot" />
-                <p className="text-sm opacity-90">{languageNames[selectedLanguage || detectedLanguage]} • {isMuted ? 'Muted' : 'Audio On'}</p>
+      <motion.div initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.95 }}
+        className={`flex flex-col ${isFullPage
+          ? 'fixed inset-0 z-50 bg-[hsl(var(--bg))]'
+          : 'fixed z-50 bottom-5 right-5 w-[min(380px,calc(100vw-40px))] h-[min(560px,calc(100vh-100px))] bg-white rounded-2xl shadow-2xl border overflow-hidden'
+        }`} style={!isFullPage ? { borderColor: "rgba(0,0,0,0.08)" } : {}}>
+
+        {/* ── Header ── */}
+        <div className="shrink-0 flex items-center justify-between px-4 py-3 text-white"
+          style={{ background: "linear-gradient(135deg,#0271BC,#1E90FF)" }}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <Bot className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-base leading-tight">YojnaSaathi</h3>
+              <div className="flex items-center gap-1.5 text-xs opacity-80">
+                <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full pulse-dot" />
+                <span>{languageNames[activeLang]}</span>
               </div>
             </div>
           </div>
-          <div className="relative flex items-center gap-1">
-            <button onClick={() => setShowLanguageSelector(!showLanguageSelector)} className="p-2 hover:bg-white/20 rounded-full transition-colors" aria-label="Select Language">
-              <Globe className="w-5 h-5" />
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button onClick={() => setShowLangPicker(!showLangPicker)} className="p-2 rounded-lg hover:bg-white/15 transition-colors"><Globe className="w-4 h-4" /></button>
+            <button onClick={() => { setIsMuted(!isMuted); if (!isMuted && synthRef.current) synthRef.current.cancel(); }} className="p-2 rounded-lg hover:bg-white/15 transition-colors">
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
-            <button onClick={toggleMute} className="p-2 hover:bg-white/20 rounded-full transition-colors" aria-label={isMuted ? 'Unmute' : 'Mute'}>
-              {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-            </button>
-            {onToggleFullPage && (
-              <button onClick={onToggleFullPage} className="p-2 hover:bg-white/20 rounded-full transition-colors">
-                {isFullPage ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-              </button>
-            )}
-            <button onClick={closeChatbot} className="p-2 hover:bg-white/20 rounded-full transition-colors" aria-label="Close">
-              <X className="w-5 h-5" />
-            </button>
+            <button onClick={close} className="p-2 rounded-lg hover:bg-white/15 transition-colors"><X className="w-4 h-4" /></button>
           </div>
         </div>
 
-        {/* Language Selector */}
-        {showLanguageSelector && (
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-white border-b p-3">
-            <p className="text-sm text-gray-600 mb-2">Select Language:</p>
-            <div className="grid grid-cols-3 gap-2">
+        {/* ── Language Picker ── */}
+        {showLangPicker && (
+          <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} className="shrink-0 border-b bg-white px-3 py-2.5 overflow-hidden" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
+            <div className="grid grid-cols-4 gap-1.5">
               {Object.entries(languageNames).map(([code, name]) => (
-                <button
-                  key={code}
-                  onClick={() => { setSelectedLanguage(code); setShowLanguageSelector(false); }}
-                  className={`p-2 text-xs rounded-lg transition-colors ${
-                    (selectedLanguage || detectedLanguage) === code
-                      ? 'bg-gradient-to-r from-[#0271BC] to-[#1E90FF] text-white'
-                      : 'bg-gray-100 hover:bg-gray-200'
-                  }`}
-                >
+                <button key={code} onClick={() => { setSelectedLanguage(code); setShowLangPicker(false); }}
+                  className={`py-1.5 px-1 text-[11px] rounded-lg font-medium transition-colors truncate
+                    ${activeLang === code ? 'bg-[#0271BC] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
                   {name}
                 </button>
               ))}
@@ -288,101 +157,47 @@ const YojnaSaathi = ({ isFullPage = false, onToggleFullPage }) => {
           </motion.div>
         )}
 
-        {/* Recent Questions */}
-        {recentQuestions.length > 0 && messages.length <= 1 && (
-          <div className="p-4 border-b bg-gradient-to-r from-blue-50/50 to-indigo-50/50">
-            <p className="text-sm text-gray-600 mb-2">
-              {(selectedLanguage || detectedLanguage) === 'hi' ? 'हाल के प्रश्न:' : 'Recent Questions:'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {recentQuestions.slice(0, 3).map((question, index) => (
-                <button key={index} onClick={() => setInputText(question)}
-                  className="px-3 py-1 bg-white border border-gray-200 rounded-full text-xs hover:bg-blue-50 hover:border-blue-300 transition-colors">
-                  {question.length > 30 ? question.substring(0, 30) + '...' : question}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {messages.map((message) => (
-            <motion.div key={message.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] p-3.5 rounded-2xl ${
-                message.type === 'user'
-                  ? 'bg-gradient-to-r from-[#0271BC] to-[#1E90FF] text-white'
-                  : 'bg-gray-100 text-gray-900'
-              }`}>
-                <div className="flex items-start gap-2">
-                  {message.type === 'bot' && <Bot className="w-4 h-4 mt-1 flex-shrink-0 text-[#0271BC]" />}
-                  {message.type === 'user' && <User className="w-4 h-4 mt-1 flex-shrink-0" />}
-                  <div className="text-sm leading-relaxed whitespace-pre-wrap">
-                    {message.text.split(' ').map((word, index) => {
-                      if (word.match(/^https?:\/\/|^www\./)) {
-                        return (
-                          <a key={index} href={word.startsWith('http') ? word : `https://${word}`}
-                            target="_blank" rel="noopener noreferrer"
-                            className="text-blue-300 hover:text-blue-100 underline">{word} </a>
-                        );
-                      }
-                      return word + ' ';
-                    })}
-                  </div>
-                </div>
-                <div className={`text-xs mt-2 opacity-60 ${message.type === 'user' ? 'text-right' : 'text-left'}`}>
-                  {message.timestamp.toLocaleTimeString()}
+        {/* ── Messages ── */}
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+          {messages.map(m => (
+            <motion.div key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+              className={`flex ${m.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed
+                ${m.type === 'user' ? 'bg-[#0271BC] text-white rounded-br-md' : 'bg-gray-100 text-gray-800 rounded-bl-md'}`}>
+                <div className="whitespace-pre-wrap break-words">{m.text}</div>
+                <div className={`text-[10px] mt-1 ${m.type === 'user' ? 'text-white/50 text-right' : 'text-gray-400'}`}>
+                  {m.ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
             </motion.div>
           ))}
           {isLoading && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
-              <div className="bg-gray-100 p-3.5 rounded-2xl flex items-center gap-2">
-                <Bot className="w-4 h-4 text-[#0271BC]" />
+            <div className="flex justify-start">
+              <div className="bg-gray-100 px-4 py-3 rounded-2xl rounded-bl-md flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-[#0271BC]" />
-                <span className="text-sm text-gray-600">
-                  {detectedLanguage === 'hi' ? 'प्रतिक्रिया आ रही है...' : 'Getting response...'}
-                </span>
+                <span className="text-sm text-gray-500">{activeLang === 'hi' ? 'सोच रहा हूं…' : 'Thinking…'}</span>
               </div>
-            </motion.div>
+            </div>
           )}
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Area */}
-        <div className="p-4 border-t bg-gradient-to-r from-gray-50 to-blue-50/30">
-          <div className="flex items-end gap-3">
-            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={toggleListening}
-              className={`p-3 rounded-full transition-all duration-300 ${
-                isListening 
-                  ? 'bg-gradient-to-r from-red-500 to-pink-500 text-white shadow-lg pulse-dot' 
-                  : 'bg-gray-200 text-gray-600 hover:bg-gray-300 shadow-md'
-              }`} aria-label={isListening ? 'Stop listening' : 'Start voice input'}>
-              {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-            </motion.button>
-            <div className="flex-1">
-              <textarea value={inputText} onChange={(e) => setInputText(e.target.value)} onKeyDown={handleKeyPress}
-                placeholder={(selectedLanguage || detectedLanguage) === 'hi' ? 'अपना संदेश लिखें या माइक पर क्लिक करें...' : 'Type your message or click mic...'}
-                className="w-full p-3.5 border-2 border-gray-200 rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-[#0271BC]/30 focus:border-[#0271BC] text-sm bg-white shadow-sm transition-all"
-                rows={1} style={{ minHeight: '48px', maxHeight: '120px' }}
-              />
-            </div>
-            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={handleSendMessage}
-              disabled={!inputText.trim() || isLoading}
-              className="p-3 bg-gradient-to-r from-[#0271BC] to-[#00BFFF] text-white rounded-full hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-md"
-              aria-label="Send message" id="chatbot-send">
-              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-            </motion.button>
-          </div>
-          <div className="mt-2.5 text-xs text-gray-500 text-center flex items-center justify-center gap-2">
-            <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full pulse-dot" />
-            <span>
-              {(selectedLanguage || detectedLanguage) === 'hi'
-                ? `भाषा: ${languageNames[selectedLanguage || detectedLanguage]} • Enter दबाकर भेजें`
-                : `Language: ${languageNames[selectedLanguage || detectedLanguage]} • Press Enter to send`}
-            </span>
+        {/* ── Input ── */}
+        <div className="shrink-0 px-3 py-3 border-t bg-white" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
+          <div className="flex items-end gap-2">
+            <button onClick={() => { if (!recognitionRef.current) return; if (isListening) { recognitionRef.current.stop(); setIsListening(false); } else { recognitionRef.current.start(); setIsListening(true); } }}
+              className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-all ${isListening ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            </button>
+            <textarea value={inputText} onChange={e => setInputText(e.target.value)} onKeyDown={onKey} rows={1}
+              placeholder={activeLang === 'hi' ? 'अपना संदेश लिखें…' : 'Type a message…'}
+              className="flex-1 resize-none bg-gray-100 rounded-2xl px-4 py-2.5 text-sm outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#0271BC]/20 transition-all"
+              style={{ minHeight: '40px', maxHeight: '100px' }} />
+            <button onClick={send} disabled={!inputText.trim() || isLoading}
+              className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-white disabled:opacity-40 transition-all"
+              style={{ background: "linear-gradient(135deg,#0271BC,#1E90FF)" }} id="chatbot-send">
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            </button>
           </div>
         </div>
       </motion.div>

@@ -6,90 +6,42 @@ import { Download, X, Smartphone } from 'lucide-react';
 
 export default function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [showPrompt, setShowPrompt] = useState(false);
+  const [show, setShow] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    // Check if already dismissed
-    if (typeof window !== 'undefined') {
-      const wasDismissed = localStorage.getItem('pwa-install-dismissed');
-      if (wasDismissed) setDismissed(true);
-    }
-
-    const handler = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      if (!dismissed) {
-        setTimeout(() => setShowPrompt(true), 3000); // Show after 3s
-      }
-    };
-
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    if (typeof window === 'undefined') return;
+    if (localStorage.getItem('pwa-dismissed')) { setDismissed(true); return; }
+    const h = (e) => { e.preventDefault(); setDeferredPrompt(e); if (!dismissed) setTimeout(() => setShow(true), 5000); };
+    window.addEventListener('beforeinstallprompt', h);
+    return () => window.removeEventListener('beforeinstallprompt', h);
   }, [dismissed]);
 
-  // Register service worker
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(console.error);
-    }
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   }, []);
 
-  const handleInstall = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setShowPrompt(false);
-    }
-    setDeferredPrompt(null);
-  };
-
-  const handleDismiss = () => {
-    setShowPrompt(false);
-    setDismissed(true);
-    localStorage.setItem('pwa-install-dismissed', 'true');
-  };
+  const install = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; setShow(false); setDeferredPrompt(null); };
+  const dismiss = () => { setShow(false); setDismissed(true); localStorage.setItem('pwa-dismissed', '1'); };
 
   return (
     <AnimatePresence>
-      {showPrompt && (
-        <motion.div
-          initial={{ opacity: 0, y: 100 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 100 }}
-          className="fixed bottom-20 left-4 right-4 md:left-auto md:right-6 md:w-96 z-40"
-        >
-          <div className="glass rounded-2xl p-5 shadow-2xl border border-white/30">
-            <div className="flex items-start gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0271BC] to-[#00BFFF] flex items-center justify-center flex-shrink-0">
-                <Smartphone className="w-6 h-6 text-white" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-bold text-gray-900">Install Yojna Saathi</h3>
-                <p className="text-sm text-gray-600 mt-1">
-                  Install our app for faster access and offline support!
-                </p>
-                <div className="flex items-center gap-2 mt-3">
-                  <button
-                    onClick={handleInstall}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0271BC] to-[#1E90FF] text-white text-sm font-medium rounded-full hover:shadow-md transition-all btn-press"
-                  >
-                    <Download className="w-4 h-4" />
-                    Install
-                  </button>
-                  <button
-                    onClick={handleDismiss}
-                    className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 transition-colors"
-                  >
-                    Not now
-                  </button>
-                </div>
-              </div>
-              <button onClick={handleDismiss} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
-                <X className="w-4 h-4 text-gray-400" />
-              </button>
+      {show && (
+        <motion.div initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 60 }}
+          className="fixed bottom-20 left-4 right-4 sm:left-auto sm:right-5 sm:w-80 z-40">
+          <div className="bg-white rounded-2xl p-4 shadow-xl border flex items-start gap-3" style={{ borderColor: "rgba(0,0,0,0.08)" }}>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white" style={{ background: "linear-gradient(135deg,#0271BC,#1E90FF)" }}>
+              <Smartphone className="w-5 h-5" />
             </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-sm text-gray-900">Install Yojna Saathi</p>
+              <p className="text-xs text-gray-500 mt-0.5">Faster access & offline support</p>
+              <div className="flex gap-2 mt-2.5">
+                <button onClick={install} className="btn-primary !py-1.5 !px-4 !text-xs"><Download className="w-3.5 h-3.5" />Install</button>
+                <button onClick={dismiss} className="text-xs text-gray-500 hover:text-gray-700 font-medium">Later</button>
+              </div>
+            </div>
+            <button onClick={dismiss} className="p-1 hover:bg-gray-100 rounded-full shrink-0"><X className="w-3.5 h-3.5 text-gray-400" /></button>
           </div>
         </motion.div>
       )}
