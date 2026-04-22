@@ -5,6 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Globe, ChevronDown, Menu, X, Sparkles } from "lucide-react";
 
+const PRIMARY = '#0271BC';
+const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
+
 export default function Navbar({ lang = "en", setLang = () => {} }) {
   const [langOpen, setLangOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -12,109 +15,119 @@ export default function Navbar({ lang = "en", setLang = () => {} }) {
   const pathname = usePathname();
 
   const t = {
-    en: { brand: "Yojna Saathi", home: "Home", schemes: "Schemes", chat: "Chat", language: "EN" },
-    hi: { brand: "योजना साथी", home: "होम", schemes: "योजनाएँ", chat: "चैट", language: "HI" },
+    en: { brand: "Yojna Saathi", home: "Home", schemes: "Schemes", chat: "Chat", cta: "Find Schemes" },
+    hi: { brand: "योजना साथी", home: "होम", schemes: "योजनाएँ", chat: "चैट", cta: "योजना खोजें" },
   }[lang];
 
-  const navLinks = [
+  const links = [
     { href: "/", label: t.home },
     { href: "/schemes", label: t.schemes },
     { href: "/chat", label: t.chat },
   ];
 
   useEffect(() => {
-    const close = (e) => {
+    const h = (e) => {
       if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false);
       if (e.key === "Escape") { setLangOpen(false); setMobileOpen(false); }
     };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+    document.addEventListener("mousedown", h);
+    document.addEventListener("keydown", h);
+    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", h); };
   }, []);
 
-  // Close mobile menu on route change
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
-  const isActive = (href) => pathname === href;
-
   return (
-    <header className="glass sticky top-0 z-50 border-b" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-      <div className="container-app flex items-center justify-between" style={{ height: "var(--nav-h)" }}>
-
-        {/* ── Logo ── */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0" id="nav-logo">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #0271BC, #1E90FF)" }}>
-            <Sparkles className="w-[18px] h-[18px] text-white" />
+    <header style={{
+      position: 'sticky', top: 0, zIndex: 50,
+      background: 'rgba(255,255,255,0.8)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
+      borderBottom: '1px solid rgba(0,0,0,0.06)',
+    }}>
+      <div style={{ maxWidth: 1140, margin: '0 auto', padding: '0 16px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* Logo */}
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: GRAD, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Sparkles style={{ width: 18, height: 18, color: '#fff' }} />
           </div>
-          <span className="text-lg font-extrabold gradient-text tracking-tight hidden xs:inline sm:inline">
+          <span style={{ fontSize: 18, fontWeight: 800, background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             {t.brand}
           </span>
         </Link>
 
-        {/* ── Desktop Nav ── */}
-        <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map((l) => (
-            <Link key={l.href} href={l.href}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors
-                ${isActive(l.href) ? "text-[#0271BC] bg-blue-50" : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"}`}>
+        {/* Desktop Nav */}
+        <nav style={{ display: 'flex', alignItems: 'center', gap: 4 }} className="hidden md:flex">
+          {links.map(l => (
+            <Link key={l.href} href={l.href} style={{
+              padding: '8px 16px', borderRadius: 8, fontSize: 14, fontWeight: 500, textDecoration: 'none', transition: 'all 0.15s',
+              color: pathname === l.href ? PRIMARY : '#4b5563',
+              background: pathname === l.href ? '#EFF6FF' : 'transparent',
+            }}>
               {l.label}
             </Link>
           ))}
         </nav>
 
-        {/* ── Actions ── */}
-        <div className="flex items-center gap-2">
-          {/* Language Switcher */}
-          <div className="relative" ref={langRef}>
-            <button onClick={() => setLangOpen(!langOpen)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-              id="nav-lang-toggle" aria-haspopup="listbox" aria-expanded={langOpen}>
-              <Globe className="w-4 h-4 text-[#0271BC]" />
-              <span>{t.language}</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${langOpen ? "rotate-180" : ""}`} />
+        {/* Right Actions */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {/* Language */}
+          <div ref={langRef} style={{ position: 'relative' }}>
+            <button onClick={() => setLangOpen(!langOpen)} style={{
+              display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 8,
+              background: 'transparent', border: 'none', fontSize: 13, fontWeight: 500, color: '#4b5563', cursor: 'pointer',
+            }}>
+              <Globe style={{ width: 16, height: 16, color: PRIMARY }} />
+              <span>{lang === 'en' ? 'EN' : 'HI'}</span>
+              <ChevronDown style={{ width: 14, height: 14, transition: 'transform 0.2s', transform: langOpen ? 'rotate(180deg)' : 'none' }} />
             </button>
             {langOpen && (
-              <div className="absolute right-0 mt-1.5 w-32 bg-white rounded-xl shadow-lg border overflow-hidden z-50" role="listbox">
-                {[{ key: "en", label: "English", flag: "🇬🇧" }, { key: "hi", label: "हिंदी", flag: "🇮🇳" }].map((o) => (
-                  <button key={o.key} role="option" aria-selected={lang === o.key}
-                    className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 transition-colors
-                      ${lang === o.key ? "bg-blue-50 text-[#0271BC] font-medium" : "hover:bg-gray-50"}`}
-                    onClick={() => { setLang(o.key); setLangOpen(false); }}>
-                    <span>{o.flag}</span>{o.label}
+              <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 6, width: 130, background: '#fff', borderRadius: 12, boxShadow: '0 10px 30px rgba(0,0,0,0.12)', border: '1px solid rgba(0,0,0,0.06)', overflow: 'hidden', zIndex: 60 }}>
+                {[{ k: 'en', l: '🇬🇧 English' }, { k: 'hi', l: '🇮🇳 हिंदी' }].map(o => (
+                  <button key={o.k} onClick={() => { setLang(o.k); setLangOpen(false); }} style={{
+                    width: '100%', textAlign: 'left', padding: '10px 14px', border: 'none', fontSize: 13, cursor: 'pointer', transition: 'background 0.15s',
+                    background: lang === o.k ? '#EFF6FF' : '#fff', color: lang === o.k ? PRIMARY : '#374151', fontWeight: lang === o.k ? 600 : 400,
+                  }}>
+                    {o.l}
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          {/* CTA – Desktop */}
-          <Link href="/schemes" className="btn-primary hidden sm:inline-flex !py-2 !px-5 !text-sm" id="nav-cta">
-            {lang === 'en' ? 'Find Schemes' : 'योजना खोजें'}
+          {/* Desktop CTA */}
+          <Link href="/schemes" className="hidden sm:flex" style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 20px', borderRadius: 999,
+            background: GRAD, color: '#fff', fontSize: 13, fontWeight: 600, textDecoration: 'none',
+          }}>
+            {t.cta}
           </Link>
 
           {/* Mobile Toggle */}
-          <button className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors" onClick={() => setMobileOpen(!mobileOpen)} id="nav-mobile-toggle">
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          <button onClick={() => setMobileOpen(!mobileOpen)} className="md:hidden" style={{
+            padding: 8, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center',
+          }}>
+            {mobileOpen ? <X style={{ width: 22, height: 22 }} /> : <Menu style={{ width: 22, height: 22 }} />}
           </button>
         </div>
       </div>
 
-      {/* ── Mobile Menu ── */}
+      {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="md:hidden border-t bg-white" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-          <nav className="container-app py-3 space-y-1">
-            {navLinks.map((l) => (
-              <Link key={l.href} href={l.href}
-                className={`block px-4 py-3 rounded-xl text-sm font-medium transition-colors
-                  ${isActive(l.href) ? "text-[#0271BC] bg-blue-50" : "text-gray-700 hover:bg-gray-50"}`}>
-                {l.label}
-              </Link>
-            ))}
-            <Link href="/schemes" className="btn-primary w-full justify-center mt-2 !text-sm">
-              {lang === 'en' ? 'Find Schemes' : 'योजना खोजें'}
+        <div style={{ borderTop: '1px solid rgba(0,0,0,0.06)', background: '#fff', padding: '12px 16px' }} className="md:hidden">
+          {links.map(l => (
+            <Link key={l.href} href={l.href} style={{
+              display: 'block', padding: '12px 16px', borderRadius: 10, fontSize: 14, fontWeight: 500, textDecoration: 'none', marginBottom: 2,
+              color: pathname === l.href ? PRIMARY : '#374151',
+              background: pathname === l.href ? '#EFF6FF' : 'transparent',
+            }}>
+              {l.label}
             </Link>
-          </nav>
+          ))}
+          <Link href="/schemes" style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8,
+            padding: '12px 20px', borderRadius: 999, background: GRAD, color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none',
+          }}>
+            {t.cta}
+          </Link>
         </div>
       )}
     </header>

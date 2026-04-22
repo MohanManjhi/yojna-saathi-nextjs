@@ -2,257 +2,196 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, ChevronDown, ChevronRight, Loader2, ArrowRight, Check, Tag, X } from "lucide-react";
+import { Search, SlidersHorizontal, ChevronDown, ChevronRight, Loader2, ArrowRight, Tag, X } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import YojnaSaathi from "@/components/YojnaSaathi";
-import { motion } from "framer-motion";
 
-const CATEGORY_DEFS = [
+const PRIMARY = '#0271BC';
+const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
+const MAX_W = { maxWidth: 1140, margin: '0 auto', padding: '0 16px' };
+
+const CATS = [
   { key: "agri", name: "Agriculture, Rural & Environment" },
   { key: "bfsi", name: "Banking, Financial Services & Insurance" },
   { key: "business", name: "Business & Entrepreneurship" },
   { key: "education", name: "Education & Learning" },
   { key: "health", name: "Health & Wellness" },
   { key: "housing", name: "Housing & Shelter" },
-  { key: "safety", name: "Public Safety, Law & Justice" },
   { key: "science", name: "Science, IT & Communications" },
   { key: "skills", name: "Skills & Employment" },
   { key: "social", name: "Social Welfare & Empowerment" },
-  { key: "culture", name: "Sports & Culture" },
-  { key: "transport", name: "Transport & Infrastructure" },
-  { key: "tourism", name: "Travel & Tourism" },
-  { key: "utility", name: "Utility & Sanitation" },
   { key: "women", name: "Women & Child" },
 ];
 
-const parseJsonField = (field) => {
-  if (!field) return [];
-  if (Array.isArray(field)) return field;
-  if (typeof field === 'string') {
-    try { return JSON.parse(field); } catch (e) {
-      const m = []; const p = /'([^']*(?:''[^']*)*)'/g; let x;
-      while ((x = p.exec(field)) !== null) m.push(x[1].replace(/''/g, "'"));
-      return m.length > 0 ? m : [field];
-    }
-  }
-  return [field];
-};
+const parseJson = (f) => { if (!f) return []; if (Array.isArray(f)) return f; try { return JSON.parse(f); } catch { const m = []; const p = /'([^']*(?:''[^']*)*)'/g; let x; while ((x = p.exec(f)) !== null) m.push(x[1].replace(/''/g, "'")); return m.length > 0 ? m : [f]; } };
 
 export default function SchemesPage() {
   const router = useRouter();
   const [lang, setLang] = useState("en");
-
-  const t = useMemo(() => ({
-    en: { searchPlaceholder: "Search schemes by name, keyword…", found: "Found", schemesLabel: "schemes", matchingFilters: "matching your filters", reset: "Reset", filterBy: "Filter By", schemeCategory: "Category", level: "Level", benefitType: "Benefit Type", state: "State", central: "Central", cash: "Cash", composite: "Composite", other: "Other", source: "Ministry", view: "View details", sort: "Sort by", relevance: "Relevance", newest: "Newest", oldest: "Oldest" },
-    hi: { searchPlaceholder: "योजनाएँ खोजें…", found: "मिले", schemesLabel: "योजनाएँ", matchingFilters: "आपके फ़िल्टर से", reset: "रीसेट", filterBy: "फ़िल्टर", schemeCategory: "श्रेणी", level: "स्तर", benefitType: "लाभ प्रकार", state: "राज्य", central: "केंद्र", cash: "नकद", composite: "समग्र", other: "अन्य", source: "मंत्रालय", view: "विस्तार", sort: "क्रम", relevance: "प्रासंगिक", newest: "नवीनतम", oldest: "पुराने" },
-  })[lang], [lang]);
-
   const [schemes, setSchemes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [dq, setDq] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [selCategory, setSelCategory] = useState("");
+  const [selCat, setSelCat] = useState("");
   const [selLevel, setSelLevel] = useState("");
   const [selBenefit, setSelBenefit] = useState("");
-  const [sort, setSort] = useState("relevance");
-  const [pagination, setPagination] = useState({ total: 0, page: 1, totalPages: 0 });
-  const [openSection, setOpenSection] = useState({ category: true, level: false, benefit: false });
+  const [pagination, setPagination] = useState({ total: 0 });
+  const [openSections, setOpenSections] = useState({ cat: true, level: false, benefit: false });
 
-  // Debounce search
-  useEffect(() => { const t = setTimeout(() => setDebouncedQuery(query), 400); return () => clearTimeout(t); }, [query]);
+  useEffect(() => { const t = setTimeout(() => setDq(query), 400); return () => clearTimeout(t); }, [query]);
 
-  const loadSchemes = async () => {
-    try {
-      setLoading(true); setError(null);
+  const load = async () => {
+    try { setLoading(true); setError(null);
       const p = new URLSearchParams({ page: '1', limit: '20' });
-      if (debouncedQuery.trim()) p.set('search', debouncedQuery.trim());
-      if (selCategory) { const cat = CATEGORY_DEFS.find(c => c.key === selCategory); if (cat) p.set('category', cat.name); }
+      if (dq.trim()) p.set('search', dq.trim());
+      if (selCat) { const c = CATS.find(x => x.key === selCat); if (c) p.set('category', c.name); }
       if (selLevel) p.set('level', selLevel);
       if (selBenefit) p.set('benefitType', selBenefit);
-      const r = await fetch(`/api/schemes?${p}`);
-      if (!r.ok) throw new Error(`Error ${r.status}`);
+      const r = await fetch(`/api/schemes?${p}`); if (!r.ok) throw new Error(`Error ${r.status}`);
       const d = await r.json();
-      setSchemes(d.data.map(s => ({
-        id: s.id,
-        title: s["Scheme Title"] || 'Untitled',
-        ministry: s["Department/State"] || '',
-        desc: s.Details ? (s.Details.length > 160 ? s.Details.substring(0, 160) + '…' : s.Details) : '',
-        category: s["Scheme Category"] || '',
-        level: s.Level || '',
-        benefitType: s["Benefit Type"] || '',
-        tags: parseJsonField(s.Tags).slice(0, 3),
-      })));
-      setPagination({ total: d.total, page: d.page, totalPages: d.totalPages });
+      setSchemes(d.data.map(s => ({ id: s.id, title: s["Scheme Title"] || 'Untitled', ministry: s["Department/State"] || '', desc: s.Details ? (s.Details.length > 160 ? s.Details.substring(0, 160) + '…' : s.Details) : '', level: s.Level || '', benefitType: s["Benefit Type"] || '', tags: parseJson(s.Tags).slice(0, 3) })));
+      setPagination({ total: d.total });
     } catch (e) { setError(e.message); } finally { setLoading(false); }
   };
 
-  useEffect(() => { loadSchemes(); }, [debouncedQuery, selCategory, selLevel, selBenefit]);
+  useEffect(() => { load(); }, [dq, selCat, selLevel, selBenefit]);
 
-  const resetFilters = () => { setSelCategory(""); setSelLevel(""); setSelBenefit(""); setQuery(""); };
-  const anyFilters = debouncedQuery || selCategory || selLevel || selBenefit;
+  const reset = () => { setSelCat(""); setSelLevel(""); setSelBenefit(""); setQuery(""); };
+  const anyF = dq || selCat || selLevel || selBenefit;
 
-  const Section = ({ title, isOpen, onToggle, children }) => (
-    <div className="rounded-xl border bg-white/60 overflow-hidden" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-      <button className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50/60 transition-colors" onClick={onToggle}>
+  const radioStyle = (checked) => ({ width: 16, height: 16, borderRadius: '50%', border: `2px solid ${checked ? PRIMARY : '#d1d5db'}`, background: checked ? PRIMARY : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 });
+
+  const Section = ({ title, open, onToggle, children }) => (
+    <div style={{ borderRadius: 12, border: '1px solid rgba(0,0,0,0.06)', background: 'rgba(255,255,255,0.6)', overflow: 'hidden', marginBottom: 8 }}>
+      <button onClick={onToggle} style={{ width: '100%', textAlign: 'left', padding: '10px 14px', border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#374151' }}>
         {title}
-        {isOpen ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
+        {open ? <ChevronDown style={{ width: 14, height: 14, color: '#9ca3af' }} /> : <ChevronRight style={{ width: 14, height: 14, color: '#9ca3af' }} />}
       </button>
-      {isOpen && <div className="px-3 pb-3 pt-1">{children}</div>}
+      {open && <div style={{ padding: '4px 10px 10px' }}>{children}</div>}
     </div>
   );
 
-  const Radio = ({ checked, label, onChange, count }) => (
-    <label className="flex items-center justify-between px-2 py-2 rounded-lg hover:bg-blue-50/40 cursor-pointer transition-colors text-sm">
-      <span className="flex items-center gap-2.5">
-        <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${checked ? "border-[#0271BC] bg-[#0271BC]" : "border-gray-300"}`}>
-          {checked && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-        </span>
-        <span className={checked ? "text-[#0271BC] font-medium" : "text-gray-600"}>{label}</span>
+  const Radio = ({ checked, label, onChange }) => (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 6px', borderRadius: 8, cursor: 'pointer', fontSize: 13, color: checked ? PRIMARY : '#4b5563', fontWeight: checked ? 500 : 400 }} onClick={onChange}>
+      <span style={radioStyle(checked)}>
+        {checked && <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />}
       </span>
-      {typeof count === 'number' && <span className="text-xs text-gray-400">{count}</span>}
-      <input type="radio" className="hidden" checked={checked} onChange={onChange} />
+      {label}
     </label>
   );
 
-  const filterPanel = (
-    <div className="space-y-3">
-      {anyFilters && (
-        <button onClick={() => { resetFilters(); setShowFilters(false); }} className="text-sm text-[#0271BC] font-medium hover:underline">{t.reset}</button>
-      )}
-      <Section title={t.schemeCategory} isOpen={openSection.category} onToggle={() => setOpenSection(p => ({ ...p, category: !p.category }))}>
-        <div className="max-h-56 overflow-y-auto space-y-0.5 pr-1">
-          {CATEGORY_DEFS.map(c => (
-            <Radio key={c.key} label={c.name} checked={selCategory === c.key}
-              onChange={() => setSelCategory(selCategory === c.key ? "" : c.key)} />
-          ))}
+  const filterContent = (
+    <div>
+      {anyF && <button onClick={() => { reset(); setShowFilters(false); }} style={{ border: 'none', background: 'none', color: PRIMARY, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 12 }}>Reset filters</button>}
+      <Section title={lang === 'en' ? 'Category' : 'श्रेणी'} open={openSections.cat} onToggle={() => setOpenSections(p => ({ ...p, cat: !p.cat }))}>
+        <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+          {CATS.map(c => <Radio key={c.key} label={c.name} checked={selCat === c.key} onChange={() => setSelCat(selCat === c.key ? "" : c.key)} />)}
         </div>
       </Section>
-      <Section title={t.level} isOpen={openSection.level} onToggle={() => setOpenSection(p => ({ ...p, level: !p.level }))}>
-        {["State", "Central"].map(v => (
-          <Radio key={v} label={v === "State" ? t.state : t.central} checked={selLevel === v.toLowerCase()}
-            onChange={() => setSelLevel(selLevel === v.toLowerCase() ? "" : v.toLowerCase())} />
-        ))}
+      <Section title={lang === 'en' ? 'Level' : 'स्तर'} open={openSections.level} onToggle={() => setOpenSections(p => ({ ...p, level: !p.level }))}>
+        <Radio label={lang === 'en' ? 'State' : 'राज्य'} checked={selLevel === 'state'} onChange={() => setSelLevel(selLevel === 'state' ? '' : 'state')} />
+        <Radio label={lang === 'en' ? 'Central' : 'केंद्र'} checked={selLevel === 'central'} onChange={() => setSelLevel(selLevel === 'central' ? '' : 'central')} />
       </Section>
-      <Section title={t.benefitType} isOpen={openSection.benefit} onToggle={() => setOpenSection(p => ({ ...p, benefit: !p.benefit }))}>
-        {[{ v: "cash", l: t.cash }, { v: "composite", l: t.composite }, { v: "other", l: t.other }].map(o => (
-          <Radio key={o.v} label={o.l} checked={selBenefit === o.v}
-            onChange={() => setSelBenefit(selBenefit === o.v ? "" : o.v)} />
-        ))}
+      <Section title={lang === 'en' ? 'Benefit Type' : 'लाभ'} open={openSections.benefit} onToggle={() => setOpenSections(p => ({ ...p, benefit: !p.benefit }))}>
+        {['cash', 'composite', 'other'].map(v => <Radio key={v} label={v.charAt(0).toUpperCase() + v.slice(1)} checked={selBenefit === v} onChange={() => setSelBenefit(selBenefit === v ? '' : v)} />)}
       </Section>
     </div>
   );
 
   return (
-    <div className="min-h-screen mesh-bg">
+    <div style={{ minHeight: '100vh', background: '#faf7f2' }}>
       <Navbar lang={lang} setLang={setLang} />
 
-      {/* ── Search Bar ── */}
-      <div className="border-b bg-white/60" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-        <div className="container-app py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex-1 flex items-center gap-3 bg-white border rounded-xl px-4 py-2.5" style={{ borderColor: "rgba(0,0,0,0.1)" }}>
-              <Search className="w-5 h-5 text-gray-400 shrink-0" />
-              <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.searchPlaceholder}
-                className="w-full bg-transparent outline-none text-sm placeholder:text-gray-400" />
-              {query && <button onClick={() => setQuery("")} className="p-1 hover:bg-gray-100 rounded-full"><X className="w-4 h-4 text-gray-400" /></button>}
-            </div>
-            <button onClick={() => setShowFilters(true)}
-              className="lg:hidden shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border font-medium text-sm transition-colors hover:bg-gray-50"
-              style={{ borderColor: "rgba(0,0,0,0.1)" }}>
-              <SlidersHorizontal className="w-4 h-4" />Filters
-              {anyFilters && <span className="w-5 h-5 flex items-center justify-center rounded-full bg-[#0271BC] text-white text-xs">!</span>}
-            </button>
+      {/* Search Bar */}
+      <div style={{ borderBottom: '1px solid rgba(0,0,0,0.06)', background: 'rgba(255,255,255,0.6)' }}>
+        <div style={{ ...MAX_W, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1px solid rgba(0,0,0,0.1)', borderRadius: 12, padding: '0 14px', height: 44 }}>
+            <Search style={{ width: 18, height: 18, color: '#9ca3af', flexShrink: 0 }} />
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder={lang === 'en' ? 'Search schemes…' : 'योजनाएँ खोजें…'}
+              style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontFamily: 'inherit' }} />
+            {query && <button onClick={() => setQuery("")} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 4 }}><X style={{ width: 16, height: 16, color: '#9ca3af' }} /></button>}
           </div>
+          {/* Mobile filter btn */}
+          <button onClick={() => setShowFilters(true)} className="lg:hidden" style={{
+            flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px', height: 44, borderRadius: 12, border: '1px solid rgba(0,0,0,0.1)', background: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 500,
+          }}>
+            <SlidersHorizontal style={{ width: 16, height: 16 }} />Filters
+          </button>
         </div>
       </div>
 
-      {/* ── Mobile Filter Overlay ── */}
+      {/* Mobile Filter Overlay */}
       {showFilters && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/30" onClick={() => setShowFilters(false)} />
-          <div className="absolute inset-y-0 left-0 w-[85%] max-w-sm bg-[hsl(var(--bg))] shadow-xl overflow-y-auto">
-            <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-              <h2 className="font-bold">{t.filterBy}</h2>
-              <button onClick={() => setShowFilters(false)} className="p-2 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 55 }} className="lg:hidden">
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.3)' }} onClick={() => setShowFilters(false)} />
+          <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '85%', maxWidth: 360, background: '#faf7f2', overflowY: 'auto', boxShadow: '4px 0 20px rgba(0,0,0,0.1)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid rgba(0,0,0,0.06)', background: '#fff' }}>
+              <span style={{ fontWeight: 700, fontSize: 15 }}>Filters</span>
+              <button onClick={() => setShowFilters(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><X style={{ width: 20, height: 20 }} /></button>
             </div>
-            <div className="p-4">{filterPanel}</div>
+            <div style={{ padding: 16 }}>{filterContent}</div>
           </div>
         </div>
       )}
 
-      {/* ── Layout ── */}
-      <main className="container-app py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Sidebar */}
-        <aside className="hidden lg:block lg:col-span-3 space-y-3 sticky top-[calc(var(--nav-h)+16px)] self-start max-h-[calc(100vh-var(--nav-h)-32px)] overflow-y-auto">
-          <div className="flex items-center justify-between mb-1">
-            <h2 className="font-bold text-sm">{t.filterBy}</h2>
-            {anyFilters && <button onClick={resetFilters} className="text-xs text-[#0271BC] font-medium hover:underline">{t.reset}</button>}
+      {/* Layout */}
+      <div style={{ ...MAX_W, padding: '20px 16px', display: 'grid', gridTemplateColumns: '1fr', gap: 20 }} className="lg:!grid-cols-[280px_1fr]">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:block" style={{ position: 'sticky', top: 76, alignSelf: 'start', maxHeight: 'calc(100vh - 92px)', overflowY: 'auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>Filters</span>
+            {anyF && <button onClick={reset} style={{ border: 'none', background: 'none', color: PRIMARY, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Reset</button>}
           </div>
-          {filterPanel}
+          {filterContent}
         </aside>
 
         {/* Results */}
-        <section className="lg:col-span-9 space-y-4">
-          {/* Results header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <p className="text-sm text-gray-500">
-              <span className="font-bold text-gray-900">{t.found} {pagination.total}</span> {t.schemesLabel}
-              {anyFilters && <span className="text-gray-400"> · {t.matchingFilters}</span>}
-            </p>
-            <select value={sort} onChange={e => setSort(e.target.value)}
-              className="text-sm border rounded-lg px-3 py-2 bg-white outline-none w-full sm:w-auto" style={{ borderColor: "rgba(0,0,0,0.1)" }}>
-              <option value="relevance">{t.sort}: {t.relevance}</option>
-              <option value="newest">{t.sort}: {t.newest}</option>
-              <option value="oldest">{t.sort}: {t.oldest}</option>
-            </select>
+        <section>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+            <p style={{ fontSize: 13, color: '#6b7280' }}><span style={{ fontWeight: 700, color: '#111' }}>Found {pagination.total}</span> schemes{anyF ? ' · filtered' : ''}</p>
           </div>
-
-          {/* Cards */}
-          <div className="space-y-3" id="scheme-results">
-            {loading && (
-              <div className="flex items-center justify-center py-16 text-gray-500 gap-3">
-                <Loader2 className="w-5 h-5 animate-spin text-[#0271BC]" /><span className="text-sm font-medium">Loading schemes…</span>
-              </div>
-            )}
-            {error && (
-              <div className="rounded-2xl bg-red-50 border border-red-100 p-6 text-center">
-                <p className="text-red-600 font-medium text-sm">{error}</p>
-                <button onClick={loadSchemes} className="mt-2 text-sm text-red-700 hover:underline font-medium">Try again</button>
-              </div>
-            )}
-            {!loading && !error && schemes.map((s, i) => (
-              <motion.article key={s.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-                className="rounded-2xl bg-white/80 border p-5 card-hover" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-base font-bold text-gray-900 leading-snug">{s.title}</h3>
-                    <p className="text-xs text-gray-400 mt-1 font-medium">{s.ministry}</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {loading && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 60, gap: 10, color: '#6b7280' }}><Loader2 style={{ width: 18, height: 18, color: PRIMARY, animation: 'spin 1s linear infinite' }} /><span style={{ fontSize: 14 }}>Loading…</span></div>}
+            {error && <div style={{ padding: 24, textAlign: 'center', background: '#fef2f2', borderRadius: 16, border: '1px solid #fecaca', color: '#dc2626', fontSize: 13 }}>{error}<br/><button onClick={load} style={{ marginTop: 8, border: 'none', background: 'none', color: '#dc2626', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>Retry</button></div>}
+            {!loading && !error && schemes.map((s) => (
+              <article key={s.id} style={{ padding: 18, borderRadius: 16, background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(0,0,0,0.06)', transition: 'box-shadow 0.2s' }}
+                onMouseEnter={e => e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.05)'}
+                onMouseLeave={e => e.currentTarget.style.boxShadow = 'none'}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div>
+                    <h3 style={{ fontSize: 15, fontWeight: 700, color: '#111', lineHeight: 1.4 }}>{s.title}</h3>
+                    <p style={{ fontSize: 12, color: '#9ca3af', marginTop: 3, fontWeight: 500 }}>{s.ministry}</p>
                   </div>
-                  <button onClick={() => router.push(`/schemes/${s.id}`)}
-                    className="btn-primary shrink-0 !py-2 !px-5 !text-sm">
-                    {t.view}<ArrowRight className="w-3.5 h-3.5" />
+                  {s.desc && <p style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.6 }}>{s.desc}</p>}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                    {s.tags.map(t => (
+                      <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, padding: '3px 10px', borderRadius: 999, background: '#EFF6FF', color: PRIMARY, border: '1px solid #DBEAFE', fontWeight: 500 }}>
+                        <Tag style={{ width: 10, height: 10 }} />{t}
+                      </span>
+                    ))}
+                    {s.level && <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 999, background: '#f9fafb', border: '1px solid rgba(0,0,0,0.06)', color: '#6b7280' }}>{s.level}</span>}
+                  </div>
+                  <button onClick={() => router.push(`/schemes/${s.id}`)} style={{
+                    alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6,
+                    background: GRAD, color: '#fff', border: 'none', borderRadius: 999, padding: '8px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                  }}>
+                    View details<ArrowRight style={{ width: 14, height: 14 }} />
                   </button>
                 </div>
-                {s.desc && <p className="mt-3 text-sm text-gray-500 leading-relaxed">{s.desc}</p>}
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  {s.tags.map(tag => <span key={tag} className="pill !text-[11px] !py-0.5"><Tag className="w-3 h-3" />{tag}</span>)}
-                  <span className="pill !text-[11px] !py-0.5 !bg-gray-50 !text-gray-500 !border-gray-200">{s.level || "Central"}</span>
-                  <span className="pill !text-[11px] !py-0.5 !bg-gray-50 !text-gray-500 !border-gray-200">{s.benefitType || "Other"}</span>
-                </div>
-              </motion.article>
+              </article>
             ))}
             {!loading && !error && schemes.length === 0 && (
-              <div className="py-16 text-center text-gray-400">
-                <p className="font-medium">No schemes found.</p>
-                <button onClick={resetFilters} className="mt-2 text-sm text-[#0271BC] hover:underline font-medium">Clear filters</button>
+              <div style={{ padding: 48, textAlign: 'center', color: '#9ca3af' }}>
+                <p style={{ fontWeight: 500 }}>No schemes found.</p>
+                <button onClick={reset} style={{ marginTop: 8, border: 'none', background: 'none', color: PRIMARY, fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>Clear filters</button>
               </div>
             )}
           </div>
         </section>
-      </main>
+      </div>
 
       <Footer lang={lang} />
       <YojnaSaathi />

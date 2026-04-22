@@ -3,54 +3,55 @@
 import Link from "next/link";
 import { Sparkles, Heart } from "lucide-react";
 
+const PRIMARY = '#0271BC';
+const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
+
 export default function Footer({ lang = "en" }) {
   const t = {
-    en: { brand: "Yojna Saathi", tagline: "Empowering every citizen with accessible, multilingual government scheme assistance.", privacy: "Privacy", terms: "Terms", support: "Support", home: "Home", schemes: "Schemes", chat: "Chat" },
-    hi: { brand: "योजना साथी", tagline: "हर नागरिक को सुलभ, बहुभाषी सरकारी योजना सहायता से सशक्त बनाना।", privacy: "गोपनीयता", terms: "शर्तें", support: "सहायता", home: "होम", schemes: "योजनाएँ", chat: "चैट" },
+    en: { brand: "Yojna Saathi", tagline: "Empowering every citizen with accessible government scheme assistance.", privacy: "Privacy", terms: "Terms", support: "Support", home: "Home", schemes: "Schemes", chat: "Chat" },
+    hi: { brand: "योजना साथी", tagline: "हर नागरिक को सुलभ सरकारी योजना सहायता से सशक्त बनाना।", privacy: "गोपनीयता", terms: "शर्तें", support: "सहायता", home: "होम", schemes: "योजनाएँ", chat: "चैट" },
   }[lang];
 
+  const linkStyle = { color: '#6b7280', textDecoration: 'none', fontSize: 13, lineHeight: '28px', transition: 'color 0.15s' };
+
   return (
-    <footer className="border-t" style={{ borderColor: "rgba(0,0,0,0.06)", background: "rgba(255,255,255,0.6)" }}>
-      <div className="container-app py-10">
-        {/* Top row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8" style={{ borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
+    <footer style={{ borderTop: '1px solid rgba(0,0,0,0.06)', background: 'rgba(255,255,255,0.6)' }}>
+      <div style={{ maxWidth: 1140, margin: '0 auto', padding: '40px 16px 24px' }}>
+        {/* Top */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 32, paddingBottom: 24, borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
           {/* Brand */}
-          <div className="sm:col-span-2 lg:col-span-2">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "linear-gradient(135deg,#0271BC,#1E90FF)" }}>
-                <Sparkles className="w-4 h-4 text-white" />
+          <div style={{ gridColumn: 'span 1' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <div style={{ width: 30, height: 30, borderRadius: 8, background: GRAD, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Sparkles style={{ width: 14, height: 14, color: '#fff' }} />
               </div>
-              <span className="text-lg font-extrabold gradient-text">{t.brand}</span>
+              <span style={{ fontSize: 16, fontWeight: 800, background: GRAD, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{t.brand}</span>
             </div>
-            <p className="text-sm text-gray-500 leading-relaxed max-w-xs">{t.tagline}</p>
+            <p style={{ fontSize: 13, color: '#9ca3af', lineHeight: 1.6, maxWidth: 260 }}>{t.tagline}</p>
           </div>
 
-          {/* Quick Links */}
+          {/* Navigation */}
           <div>
-            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Navigation</h4>
-            <div className="space-y-2">
-              {[{ href: "/", label: t.home }, { href: "/schemes", label: t.schemes }, { href: "/chat", label: t.chat }].map((l) => (
-                <Link key={l.href} href={l.href} className="block text-sm text-gray-600 hover:text-[#0271BC] transition-colors">{l.label}</Link>
-              ))}
-            </div>
+            <h4 style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Navigation</h4>
+            <Link href="/" style={linkStyle}>{t.home}</Link><br/>
+            <Link href="/schemes" style={linkStyle}>{t.schemes}</Link><br/>
+            <Link href="/chat" style={linkStyle}>{t.chat}</Link>
           </div>
 
           {/* Legal */}
           <div>
-            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Legal</h4>
-            <div className="space-y-2">
-              {[t.privacy, t.terms, t.support].map((label) => (
-                <a key={label} href="#" className="block text-sm text-gray-600 hover:text-[#0271BC] transition-colors">{label}</a>
-              ))}
-            </div>
+            <h4 style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Legal</h4>
+            <a href="#" style={linkStyle}>{t.privacy}</a><br/>
+            <a href="#" style={linkStyle}>{t.terms}</a><br/>
+            <a href="#" style={linkStyle}>{t.support}</a>
           </div>
         </div>
 
-        {/* Bottom bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
-          <span>© {new Date().getFullYear()} {t.brand}. All rights reserved.</span>
-          <span className="flex items-center gap-1">
-            Made with <Heart className="w-3 h-3 text-red-400 fill-red-400" /> in India 🇮🇳
+        {/* Bottom */}
+        <div style={{ paddingTop: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12, color: '#9ca3af' }}>
+          <span>© {new Date().getFullYear()} {t.brand}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            Made with <Heart style={{ width: 12, height: 12, color: '#ef4444', fill: '#ef4444' }} /> in India 🇮🇳
           </span>
         </div>
       </div>

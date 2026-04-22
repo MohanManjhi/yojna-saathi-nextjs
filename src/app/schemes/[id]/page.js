@@ -2,12 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronDown, ArrowUpRight, Star, BookOpen, FileText, ClipboardList, MessageSquare, Share2, Loader2, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronDown, ArrowUpRight, Star, BookOpen, FileText, ClipboardList, MessageSquare, Share2, Loader2, ExternalLink, Tag } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { motion } from "framer-motion";
 
-const parseJsonField = (f) => { if (!f) return []; if (Array.isArray(f)) return f; if (typeof f === 'string') { try { return JSON.parse(f); } catch { const m = []; const p = /'([^']*(?:''[^']*)*)'/g; let x; while ((x = p.exec(f)) !== null) m.push(x[1].replace(/''/g, "'")); return m.length > 0 ? m : [f]; } } return [f]; };
+const PRIMARY = '#0271BC';
+const GRAD = 'linear-gradient(135deg, #0271BC, #1E90FF)';
+const MAX_W = { maxWidth: 1140, margin: '0 auto', padding: '0 16px' };
+const parseJson = (f) => { if (!f) return []; if (Array.isArray(f)) return f; try { return JSON.parse(f); } catch { const m = []; const p = /'([^']*(?:''[^']*)*)'/g; let x; while ((x = p.exec(f)) !== null) m.push(x[1].replace(/''/g, "'")); return m.length > 0 ? m : [f]; } };
 
 export default function SchemeDetailsPage() {
   const { id } = useParams();
@@ -15,209 +17,180 @@ export default function SchemeDetailsPage() {
   const [scheme, setScheme] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [expandedFaq, setExpandedFaq] = useState(null);
+  const [openFaq, setOpenFaq] = useState(null);
 
   useEffect(() => {
     if (!id) return;
-    (async () => {
-      try { setLoading(true); const r = await fetch(`/api/schemes/${id}`); if (!r.ok) throw new Error(`${r.status}`); setScheme(await r.json()); }
-      catch (e) { setError(e.message); } finally { setLoading(false); }
-    })();
+    (async () => { try { setLoading(true); const r = await fetch(`/api/schemes/${id}`); if (!r.ok) throw new Error(`${r.status}`); setScheme(await r.json()); } catch (e) { setError(e.message); } finally { setLoading(false); } })();
   }, [id]);
 
-  const faqs = [
-    { q: "What is the duration of this scheme?", a: "Typically 3–5 years, depending on implementation guidelines." },
-    { q: "Can international students apply?", a: "No — only Indian nationals are eligible for this scheme." },
-    { q: "Is there an age limit?", a: "Refer to the eligibility criteria above for specific age requirements." },
-  ];
+  const cardStyle = { borderRadius: 16, background: 'rgba(255,255,255,0.8)', border: '1px solid rgba(0,0,0,0.06)', padding: 20, marginBottom: 16 };
+  const headingStyle = { display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700, color: '#111', marginBottom: 14 };
+  const iconBox = { width: 30, height: 30, borderRadius: 8, background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: PRIMARY, flexShrink: 0 };
+  const btnPrimary = { display: 'inline-flex', alignItems: 'center', gap: 6, background: GRAD, color: '#fff', border: 'none', borderRadius: 999, padding: '10px 22px', fontSize: 13, fontWeight: 600, cursor: 'pointer', textDecoration: 'none' };
+  const pillStyle = { display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, padding: '3px 10px', borderRadius: 999, background: '#EFF6FF', color: PRIMARY, border: '1px solid #DBEAFE', fontWeight: 500 };
 
   if (loading) return (
-    <div className="min-h-screen mesh-bg"><Navbar />
-      <div className="flex items-center justify-center h-[60vh] gap-3 text-gray-500">
-        <Loader2 className="w-5 h-5 animate-spin text-[#0271BC]" /><span className="text-sm font-medium">Loading…</span>
+    <div style={{ minHeight: '100vh', background: '#faf7f2' }}><Navbar />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', gap: 10, color: '#6b7280' }}>
+        <Loader2 style={{ width: 18, height: 18, color: PRIMARY, animation: 'spin 1s linear infinite' }} /><span style={{ fontSize: 14 }}>Loading…</span>
       </div>
     </div>
   );
 
   if (error || !scheme) return (
-    <div className="min-h-screen mesh-bg"><Navbar />
-      <div className="container-app py-20 text-center">
-        <p className="text-lg font-bold text-gray-800 mb-2">{error ? 'Error' : 'Not Found'}</p>
-        <p className="text-sm text-gray-500 mb-4">{error || 'Scheme not found.'}</p>
-        <button onClick={() => router.push('/schemes')} className="btn-primary"><ChevronLeft className="w-4 h-4" />Back</button>
+    <div style={{ minHeight: '100vh', background: '#faf7f2' }}><Navbar />
+      <div style={{ ...MAX_W, paddingTop: 60, textAlign: 'center' }}>
+        <p style={{ fontSize: 16, fontWeight: 700, color: '#111', marginBottom: 8 }}>{error ? 'Error' : 'Not Found'}</p>
+        <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 16 }}>{error || 'Scheme not found.'}</p>
+        <button onClick={() => router.push('/schemes')} style={btnPrimary}><ChevronLeft style={{ width: 14, height: 14 }} />Back</button>
       </div>
     </div>
   );
 
-  const tags = parseJsonField(scheme.Tags);
-  const benefits = parseJsonField(scheme.Benefits);
-  const eligibility = parseJsonField(scheme.Eligibility);
-  const steps = parseJsonField(scheme["Application Process (Steps)"]);
-  const docs = parseJsonField(scheme["Documents Required"]);
-  const sources = parseJsonField(scheme["Sources & References"]);
+  const tags = parseJson(scheme.Tags);
+  const benefits = parseJson(scheme.Benefits);
+  const eligibility = parseJson(scheme.Eligibility);
+  const steps = parseJson(scheme["Application Process (Steps)"]);
+  const docs = parseJson(scheme["Documents Required"]);
+  const sources = parseJson(scheme["Sources & References"]);
 
-  const Card = ({ id: sectionId, title, icon, children }) => (
-    <section id={sectionId} className="rounded-2xl bg-white/80 border p-5 sm:p-6" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-      <h2 className="flex items-center gap-2 text-base font-bold text-gray-900 mb-4">
-        <span className="w-8 h-8 rounded-lg flex items-center justify-center text-[#0271BC] shrink-0" style={{ background: "#EFF6FF" }}>{icon}</span>
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
+  const faqs = [
+    { q: "What is the duration of this scheme?", a: "Typically 3–5 years." },
+    { q: "Can international students apply?", a: "Only Indian nationals are eligible." },
+    { q: "Is there an age limit?", a: "Refer to eligibility criteria above." },
+  ];
 
   return (
-    <div className="min-h-screen mesh-bg">
+    <div style={{ minHeight: '100vh', background: '#faf7f2' }}>
       <Navbar />
 
       {/* Back */}
-      <div className="container-app pt-4 pb-2">
-        <button onClick={() => router.push('/schemes')} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#0271BC] font-medium transition-colors">
-          <ChevronLeft className="w-4 h-4" />Back to schemes
+      <div style={{ ...MAX_W, paddingTop: 12, paddingBottom: 8 }}>
+        <button onClick={() => router.push('/schemes')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', fontSize: 13, color: '#6b7280', cursor: 'pointer', fontWeight: 500 }}>
+          <ChevronLeft style={{ width: 16, height: 16 }} />Back to schemes
         </button>
       </div>
 
-      <main className="container-app pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* ── Main Content ── */}
-        <div className="lg:col-span-8 xl:col-span-9 space-y-5">
+      <div style={{ ...MAX_W, paddingBottom: 32, display: 'grid', gridTemplateColumns: '1fr', gap: 20 }} className="lg:!grid-cols-[1fr_260px]">
+        {/* Main */}
+        <div>
           {/* Header */}
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl bg-white/80 border p-5 sm:p-6" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-tight">{scheme["Scheme Title"] || "Untitled"}</h1>
-            <p className="text-sm text-gray-500 font-medium mt-1">{scheme["Department/State"] || ""}</p>
-            <div className="flex flex-wrap gap-1.5 mt-4">
-              {tags.slice(0, 6).map((t, i) => <span key={i} className="pill">{t}</span>)}
+          <div style={cardStyle}>
+            <h1 style={{ fontSize: 'clamp(18px, 3vw, 24px)', fontWeight: 800, color: '#111', lineHeight: 1.3 }}>{scheme["Scheme Title"] || "Untitled"}</h1>
+            <p style={{ fontSize: 13, color: '#6b7280', marginTop: 4, fontWeight: 500 }}>{scheme["Department/State"] || ""}</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 12 }}>
+              {tags.slice(0, 6).map((t, i) => <span key={i} style={pillStyle}>{t}</span>)}
             </div>
-            <div className="flex flex-wrap gap-2 mt-3 text-xs">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
               {[scheme.Level, scheme["Benefit Type"], scheme["Scheme Category"]].filter(Boolean).map((v, i) => (
-                <span key={i} className="px-3 py-1 rounded-full bg-gray-50 border text-gray-500 font-medium" style={{ borderColor: "rgba(0,0,0,0.06)" }}>{v}</span>
+                <span key={i} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 999, background: '#f9fafb', border: '1px solid rgba(0,0,0,0.06)', color: '#6b7280' }}>{v}</span>
               ))}
             </div>
-            <div className="flex flex-wrap gap-3 mt-5">
-              <button className="btn-primary !text-sm">Check Eligibility <ArrowUpRight className="w-4 h-4" /></button>
-              {scheme.URL && <a href={scheme.URL} target="_blank" rel="noopener noreferrer" className="btn-secondary !text-sm"><ExternalLink className="w-4 h-4" />Official Site</a>}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
+              <button style={btnPrimary}>Check Eligibility <ArrowUpRight style={{ width: 14, height: 14 }} /></button>
+              {scheme.URL && <a href={scheme.URL} target="_blank" rel="noopener noreferrer" style={{ ...btnPrimary, background: '#fff', color: PRIMARY, border: '1.5px solid #e5e7eb' }}><ExternalLink style={{ width: 14, height: 14 }} />Official Site</a>}
             </div>
-          </motion.div>
+          </div>
 
           {/* Details */}
-          <Card sectionId="details" title="Details" icon={<BookOpen className="w-4 h-4" />}>
-            <p className="text-sm text-gray-600 leading-relaxed">{scheme.Details || "No details available."}</p>
-          </Card>
+          <div style={cardStyle} id="details">
+            <div style={headingStyle}><div style={iconBox}><BookOpen style={{ width: 14, height: 14 }} /></div>Details</div>
+            <p style={{ fontSize: 14, color: '#4b5563', lineHeight: 1.7 }}>{scheme.Details || "No details available."}</p>
+          </div>
 
           {/* Benefits */}
-          {benefits.length > 0 && (
-            <Card sectionId="benefits" title="Benefits" icon={<Star className="w-4 h-4" />}>
-              <ul className="space-y-2.5">
-                {benefits.map((b, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm text-gray-600">
-                    <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] font-bold text-white mt-0.5" style={{ background: "linear-gradient(135deg,#0271BC,#1E90FF)" }}>{i + 1}</span>
-                    {b}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
+          {benefits.length > 0 && <div style={cardStyle} id="benefits">
+            <div style={headingStyle}><div style={iconBox}><Star style={{ width: 14, height: 14 }} /></div>Benefits</div>
+            {benefits.map((b, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
+                <span style={{ width: 22, height: 22, borderRadius: '50%', background: GRAD, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, flexShrink: 0, marginTop: 2 }}>{i + 1}</span>
+                <span style={{ fontSize: 13, color: '#4b5563', lineHeight: 1.6 }}>{b}</span>
+              </div>
+            ))}
+          </div>}
 
           {/* Eligibility */}
-          {eligibility.length > 0 && (
-            <Card sectionId="eligibility" title="Eligibility" icon={<FileText className="w-4 h-4" />}>
-              <ul className="space-y-2 text-sm text-gray-600">
-                {eligibility.map((e, i) => <li key={i} className="flex items-start gap-2"><span className="text-[#0271BC] mt-0.5">•</span>{e}</li>)}
-              </ul>
-            </Card>
-          )}
-
-          {/* Steps */}
-          {steps.length > 0 && (
-            <Card sectionId="application" title="Application Process" icon={<ClipboardList className="w-4 h-4" />}>
-              <div className="space-y-4">
-                {steps.map((s, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <span className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white" style={{ background: "linear-gradient(135deg,#0271BC,#1E90FF)" }}>{i + 1}</span>
-                    <div className="pt-0.5"><p className="text-sm text-gray-600">{s}</p></div>
-                  </div>
-                ))}
+          {eligibility.length > 0 && <div style={cardStyle} id="eligibility">
+            <div style={headingStyle}><div style={iconBox}><FileText style={{ width: 14, height: 14 }} /></div>Eligibility</div>
+            {eligibility.map((e, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 8, fontSize: 13, color: '#4b5563', lineHeight: 1.6 }}>
+                <span style={{ color: PRIMARY, marginTop: 2, fontWeight: 700 }}>•</span>{e}
               </div>
-            </Card>
-          )}
+            ))}
+          </div>}
+
+          {/* Application */}
+          {steps.length > 0 && <div style={cardStyle} id="application">
+            <div style={headingStyle}><div style={iconBox}><ClipboardList style={{ width: 14, height: 14 }} /></div>Application Process</div>
+            {steps.map((s, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 12 }}>
+                <span style={{ width: 24, height: 24, borderRadius: '50%', background: GRAD, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0, marginTop: 2 }}>{i + 1}</span>
+                <span style={{ fontSize: 13, color: '#4b5563', lineHeight: 1.6 }}>{s}</span>
+              </div>
+            ))}
+          </div>}
 
           {/* Documents */}
-          {docs.length > 0 && (
-            <Card sectionId="documents" title="Documents Required" icon={<FileText className="w-4 h-4" />}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {docs.map((d, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm text-gray-600 p-2.5 rounded-lg bg-gray-50 border" style={{ borderColor: "rgba(0,0,0,0.04)" }}>
-                    <FileText className="w-3.5 h-3.5 text-[#0271BC] shrink-0" />{d}
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-
-          {/* FAQ */}
-          <Card sectionId="faq" title="FAQ" icon={<MessageSquare className="w-4 h-4" />}>
-            <div className="space-y-2">
-              {faqs.map((f, i) => (
-                <div key={i} className="rounded-xl border overflow-hidden" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-                  <button className="w-full text-left px-4 py-3 flex items-center justify-between text-sm font-medium hover:bg-gray-50/50 transition-colors"
-                    onClick={() => setExpandedFaq(expandedFaq === i ? null : i)}>
-                    {f.q}<ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expandedFaq === i ? "rotate-180" : ""}`} />
-                  </button>
-                  {expandedFaq === i && <div className="px-4 pb-3 text-sm text-gray-500 border-t" style={{ borderColor: "rgba(0,0,0,0.04)" }}>{f.a}</div>}
+          {docs.length > 0 && <div style={cardStyle} id="documents">
+            <div style={headingStyle}><div style={iconBox}><FileText style={{ width: 14, height: 14 }} /></div>Documents Required</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
+              {docs.map((d, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#4b5563', padding: '10px 12px', borderRadius: 10, background: '#f9fafb', border: '1px solid rgba(0,0,0,0.04)' }}>
+                  <FileText style={{ width: 13, height: 13, color: PRIMARY, flexShrink: 0 }} />{d}
                 </div>
               ))}
             </div>
-          </Card>
+          </div>}
+
+          {/* FAQ */}
+          <div style={cardStyle} id="faq">
+            <div style={headingStyle}><div style={iconBox}><MessageSquare style={{ width: 14, height: 14 }} /></div>FAQ</div>
+            {faqs.map((f, i) => (
+              <div key={i} style={{ borderRadius: 10, border: '1px solid rgba(0,0,0,0.06)', overflow: 'hidden', marginBottom: 6 }}>
+                <button onClick={() => setOpenFaq(openFaq === i ? null : i)} style={{ width: '100%', textAlign: 'left', padding: '12px 14px', border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#374151' }}>
+                  {f.q}<ChevronDown style={{ width: 14, height: 14, color: '#9ca3af', transition: 'transform 0.2s', transform: openFaq === i ? 'rotate(180deg)' : 'none' }} />
+                </button>
+                {openFaq === i && <div style={{ padding: '0 14px 12px', fontSize: 13, color: '#6b7280', borderTop: '1px solid rgba(0,0,0,0.04)' }}>{f.a}</div>}
+              </div>
+            ))}
+          </div>
 
           {/* Sources */}
-          {sources.length > 0 && (
-            <Card sectionId="sources" title="Sources & References" icon={<ExternalLink className="w-4 h-4" />}>
-              <div className="space-y-2">
-                {sources.map((s, i) => (
-                  <a key={i} href={s} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-[#0271BC] hover:underline font-medium">
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{s}</span>
-                  </a>
-                ))}
-              </div>
-            </Card>
-          )}
+          {sources.length > 0 && <div style={cardStyle} id="sources">
+            <div style={headingStyle}><div style={iconBox}><ExternalLink style={{ width: 14, height: 14 }} /></div>Sources</div>
+            {sources.map((s, i) => (
+              <a key={i} href={s} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: PRIMARY, fontWeight: 500, marginBottom: 6, textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <ExternalLink style={{ width: 13, height: 13, flexShrink: 0 }} />{s}
+              </a>
+            ))}
+          </div>}
         </div>
 
-        {/* ── Sidebar ── */}
-        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3">
-          <div className="sticky top-[calc(var(--nav-h)+16px)] space-y-5">
-            {/* Quick Nav */}
-            <div className="rounded-2xl bg-white/80 border p-4" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Sections</h3>
-              <nav className="space-y-0.5">
-                {[{ id: "details", label: "Details" }, { id: "benefits", label: "Benefits" }, { id: "eligibility", label: "Eligibility" }, { id: "application", label: "Application" }, { id: "documents", label: "Documents" }, { id: "faq", label: "FAQ" }, { id: "sources", label: "Sources" }].map(s => (
-                  <a key={s.id} href={`#${s.id}`} className="block px-3 py-2 text-sm rounded-lg text-gray-500 hover:text-[#0271BC] hover:bg-blue-50/50 transition-colors">{s.label}</a>
-                ))}
-              </nav>
-            </div>
-
-            {/* Share */}
-            <div className="rounded-2xl bg-white/80 border p-4" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Share</h3>
-              <div className="flex gap-2">
-                <button className="w-9 h-9 rounded-lg bg-gray-50 border flex items-center justify-center text-gray-500 hover:text-[#0271BC] hover:bg-blue-50 transition-colors" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-                  <Share2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+        {/* Sidebar — desktop only */}
+        <aside className="hidden lg:block" style={{ position: 'sticky', top: 76, alignSelf: 'start' }}>
+          <div style={cardStyle}>
+            <h3 style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>Sections</h3>
+            {['details', 'benefits', 'eligibility', 'application', 'documents', 'faq', 'sources'].map(s => (
+              <a key={s} href={`#${s}`} style={{ display: 'block', padding: '8px 10px', borderRadius: 8, fontSize: 13, color: '#6b7280', textDecoration: 'none', marginBottom: 2, textTransform: 'capitalize' }}>{s}</a>
+            ))}
+          </div>
+          <div style={cardStyle}>
+            <h3 style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>Share</h3>
+            <button style={{ width: 36, height: 36, borderRadius: 8, background: '#f9fafb', border: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#6b7280' }}>
+              <Share2 style={{ width: 16, height: 16 }} />
+            </button>
           </div>
         </aside>
-      </main>
-
-      {/* Mobile action bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass border-t px-4 py-3" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
-        <div className="flex items-center gap-3">
-          <button className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600"><Share2 className="w-4 h-4" /></button>
-          <button className="flex-1 btn-primary justify-center">Apply Now</button>
-        </div>
       </div>
 
-      <div className="lg:block hidden"><Footer /></div>
+      {/* Mobile bottom bar */}
+      <div className="lg:hidden" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 40, background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(12px)', borderTop: '1px solid rgba(0,0,0,0.06)', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button style={{ width: 40, height: 40, borderRadius: '50%', background: '#f3f4f6', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#6b7280' }}><Share2 style={{ width: 16, height: 16 }} /></button>
+        <button style={{ ...btnPrimary, flex: 1, justifyContent: 'center' }}>Apply Now</button>
+      </div>
+
+      <div className="hidden lg:block"><Footer /></div>
     </div>
   );
 }
